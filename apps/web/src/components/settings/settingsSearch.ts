@@ -507,6 +507,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("hide fold running monitoring threads inbox sidebar shelf")],
   },
   {
+    id: "thread-shortcut-hints",
+    title: msg("Thread shortcut hints"),
+    to: "/settings/general",
+    searchTerms: [msg("keyboard jump badges command ctrl tooltip sidebar")],
+  },
+  {
     id: "boring-sidebar",
     title: msg("Boring sidebar (group by project)"),
     to: "/settings/labs",

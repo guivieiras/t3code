@@ -1,6 +1,6 @@
 # Codex
 
-Use your ChatGPT plan or an existing Codex CLI login to run Codex in T3 Code.
+Use your ChatGPT plan, an existing Codex CLI login, or an OpenRouter API key to run Codex in T3 Code.
 
 ## Connect with ChatGPT
 
@@ -16,6 +16,14 @@ Connect during onboarding or in **Settings → Providers** (select your target e
 Run `codex login` on the environment's machine, then add a Codex instance in **Settings → Providers** via **Configure manually**. See [provider setup](./install.md#providers) for installation details.
 
 If provider status checks time out on a slower machine, set `T3CODE_CODEX_PROBE_TIMEOUT_MS=60000` in the server environment and restart. See [Provider check timeouts](./install.md#provider-check-timeouts).
+
+## Use OpenRouter through Codex
+
+In **Settings → Providers**, choose **Add provider → OpenRouter via Codex**, enter an OpenRouter API key (on the configuration step or later under the instance's **Setup** section), and add the instance. T3 Code points Codex at OpenRouter, gives the instance its own shadow home, and loads OpenRouter's tool-capable model catalog; no `config.toml` changes or launch arguments are needed.
+
+- The connection uses the Codex CLI installed on the environment's machine, not the ChatGPT connection's managed runtime (which always talks to OpenAI). It is unavailable when your organization's policy locks Codex launch settings.
+- Models with the same name on OpenRouter and Codex stay separate choices, since they use different instances, credentials, and billing.
+- Instances that already set `model_provider="openrouter"` in their launch arguments are treated as OpenRouter connections.
 
 ## Use multiple accounts
 

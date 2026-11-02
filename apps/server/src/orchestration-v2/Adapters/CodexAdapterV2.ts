@@ -1996,7 +1996,7 @@ export const layerAppServerClientFactory: Layer.Layer<
         const binaryPath = input.settings.binaryPath || "codex";
         const args = yield* resolveCodexAppServerArgs({
           binaryPath,
-          launchArgs: resolveCodexLaunchArgs(input.settings.launchArgs, input.environment),
+          launchArgs: resolveCodexLaunchArgs(input.settings, input.environment),
           cwd: yield* HostProcess.WorkingDirectory,
           environment,
         }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));

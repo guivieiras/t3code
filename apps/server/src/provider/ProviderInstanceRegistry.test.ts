@@ -348,38 +348,71 @@ describe("ProviderInstanceRegistry — multi-instance codex slice", () => {
       }).pipe(Effect.provide(layerTest)),
   );
 
-  it.effect.each([{ displayName: "Renamed" }, { accentColor: "#ff0000" }])(
-    "keeps the live instance when only %o changes",
-    (presentation) =>
+  it.effect.each([
+    { displayName: "Renamed" },
+    { iconKey: "openrouter" },
+    { accentColor: "#ff0000" },
+  ])("keeps the live instance when only %o changes", (presentation) =>
+    Effect.gen(function* () {
+      let closed = 0;
+      const driver: typeof CodexDriver = {
+        ...CodexDriver,
+        create: (input) =>
+          Effect.gen(function* () {
+            const instance = yield* CodexDriver.create(input);
+            yield* Effect.addFinalizer(() => Effect.sync(() => closed++));
+            return instance;
+          }),
+      };
+      const instanceId = ProviderInstanceId.make("account-a");
+      const entry = {
+        driver: CodexDriver.driverKind,
+        enabled: false,
+        displayName: "Account A",
+        config: makeCodexConfig({}),
+      };
+      const { registry, mutator } = yield* makeProviderInstanceRegistry({
+        drivers: [driver],
+        configMap: { [instanceId]: entry },
+      });
+      const instance = yield* registry.getInstance(instanceId);
+      const changes = yield* registry.subscribeChanges;
+      yield* mutator.reconcile({ [instanceId]: { ...entry, ...presentation } });
+      expect(closed).toBe(0);
+      expect(yield* registry.getInstance(instanceId)).toBe(instance);
+      yield* PubSub.take(changes);
+      expect(yield* instance!.snapshot.getSnapshot).toMatchObject(presentation);
+    }).pipe(Effect.provide(layerTest)),
+  );
+
+  it.effect(
+    "stamps a configured icon over the driver's default icon, and restores it when cleared",
+    () =>
       Effect.gen(function* () {
-        let closed = 0;
         const driver: typeof CodexDriver = {
           ...CodexDriver,
           create: (input) =>
-            Effect.gen(function* () {
-              const instance = yield* CodexDriver.create(input);
-              yield* Effect.addFinalizer(() => Effect.sync(() => closed++));
-              return instance;
-            }),
+            CodexDriver.create(input).pipe(
+              Effect.map((instance) => ({ ...instance, iconKey: "openai" })),
+            ),
         };
         const instanceId = ProviderInstanceId.make("account-a");
         const entry = {
           driver: CodexDriver.driverKind,
           enabled: false,
-          displayName: "Account A",
           config: makeCodexConfig({}),
         };
         const { registry, mutator } = yield* makeProviderInstanceRegistry({
           drivers: [driver],
-          configMap: { [instanceId]: entry },
+          configMap: { [instanceId]: { ...entry, iconKey: "qwen" } },
         });
         const instance = yield* registry.getInstance(instanceId);
-        const changes = yield* registry.subscribeChanges;
-        yield* mutator.reconcile({ [instanceId]: { ...entry, ...presentation } });
-        expect(closed).toBe(0);
-        expect(yield* registry.getInstance(instanceId)).toBe(instance);
-        yield* PubSub.take(changes);
-        expect(yield* instance!.snapshot.getSnapshot).toMatchObject(presentation);
+        expect(instance!.iconKey).toBe("qwen");
+        expect((yield* instance!.snapshot.getSnapshot).iconKey).toBe("qwen");
+
+        yield* mutator.reconcile({ [instanceId]: entry });
+        expect(instance!.iconKey).toBe("openai");
+        expect((yield* instance!.snapshot.getSnapshot).iconKey).toBe("openai");
       }).pipe(Effect.provide(layerTest)),
   );
 
@@ -933,12 +966,14 @@ describe("ProviderInstanceRegistry — multi-instance codex slice", () => {
         const configMap: ProviderInstanceConfigMap = {
           [codexId]: {
             driver: ProviderDriverKind.make("codex"),
+            iconKey: "openrouter",
             enabled: false,
             config: makeCodexConfig({}),
           },
           [ghostId]: {
             driver: ProviderDriverKind.make("ghostDriver"),
             displayName: "A fork-only driver we don't ship",
+            iconKey: "qwen",
             enabled: false,
             config: { arbitrary: "payload", preserved: true },
           },
@@ -952,6 +987,7 @@ describe("ProviderInstanceRegistry — multi-instance codex slice", () => {
         const instances = yield* registry.listInstances;
         expect(instances).toHaveLength(1);
         expect(instances[0]!.instanceId).toBe(codexId);
+        expect(instances[0]!.iconKey).toBe("openrouter");
 
         const unavailable = yield* registry.listUnavailable;
         expect(unavailable).toHaveLength(1);
@@ -960,6 +996,7 @@ describe("ProviderInstanceRegistry — multi-instance codex slice", () => {
         expect(ghost.driver).toBe("ghostDriver");
         expect(ghost.availability).toBe("unavailable");
         expect(ghost.unavailableReason).toMatch(/ghostDriver/);
+        expect(ghost.iconKey).toBe("qwen");
       }).pipe(Effect.provide(layerTest)),
   );
 });

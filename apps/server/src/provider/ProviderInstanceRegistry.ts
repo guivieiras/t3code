@@ -72,16 +72,18 @@ const entryEqual = (a: ProviderInstanceConfig, b: ProviderInstanceConfig): boole
 
 const withoutPresentation = ({
   displayName: _displayName,
+  iconKey: _iconKey,
   accentColor: _accentColor,
   ...runtime
 }: ProviderInstanceConfig) => runtime;
 
-// Display name and accent colour are only labels; changing them must not stop the instance's sessions.
+// Display name, icon and accent colour are only labels; changing them must not stop the instance's sessions.
 const runtimeEqual = (a: ProviderInstanceConfig, b: ProviderInstanceConfig): boolean =>
   Equal.equals(withoutPresentation(a), withoutPresentation(b));
 
 // Drivers stamp the presentation they were created with into every snapshot, so a renamed
-// instance kept live restamps what it reports.
+// instance kept live restamps what it reports. Drivers never see the configured icon, so it is
+// always stamped here, over any default icon the driver gives the instance.
 const withLivePresentation = (
   instance: ProviderInstance,
   created: ProviderInstanceConfig,
@@ -97,6 +99,9 @@ const withLivePresentation = (
       if (stamped) next[key] = stamped;
       else delete next[key];
     }
+    const iconKey = current.iconKey ?? instance.iconKey;
+    if (iconKey) next.iconKey = iconKey;
+    else delete next.iconKey;
     return next;
   };
   const { snapshot, snapshotForCwd } = instance;
@@ -104,6 +109,9 @@ const withLivePresentation = (
     ...instance,
     get displayName() {
       return current.displayName;
+    },
+    get iconKey() {
+      return current.iconKey ?? instance.iconKey;
     },
     get accentColor() {
       return current.accentColor;
@@ -292,6 +300,7 @@ const buildEntry = Effect.fn("ProviderInstanceRegistry.buildEntry")(function* <R
         driverKind: entry.driver,
         instanceId,
         displayName: entry.displayName,
+        iconKey: entry.iconKey,
         accentColor: entry.accentColor,
         reason: blocked,
       }),
@@ -305,6 +314,7 @@ const buildEntry = Effect.fn("ProviderInstanceRegistry.buildEntry")(function* <R
         driverKind: entry.driver,
         instanceId,
         displayName: entry.displayName,
+        iconKey: entry.iconKey,
         accentColor: entry.accentColor,
         reason: `Driver '${entry.driver}' is not registered in this build.`,
       }),
@@ -327,6 +337,7 @@ const buildEntry = Effect.fn("ProviderInstanceRegistry.buildEntry")(function* <R
         driverKind: entry.driver,
         instanceId,
         displayName: entry.displayName,
+        iconKey: entry.iconKey,
         accentColor: entry.accentColor,
         reason: `Invalid config for instance '${rawInstanceId}': ${detail}`,
       }),
@@ -342,6 +353,7 @@ const buildEntry = Effect.fn("ProviderInstanceRegistry.buildEntry")(function* <R
         driverKind: entry.driver,
         instanceId,
         displayName: entry.displayName,
+        iconKey: entry.iconKey,
         accentColor: entry.accentColor,
         reason: "Reading secrets…",
       }),
@@ -365,6 +377,7 @@ const buildEntry = Effect.fn("ProviderInstanceRegistry.buildEntry")(function* <R
         driverKind: entry.driver,
         instanceId,
         displayName: entry.displayName,
+        iconKey: entry.iconKey,
         accentColor: entry.accentColor,
         reason: `Could not read ${unreadable.join(", ")} from its secret provider. Unlock it, then refresh.`,
       }),
@@ -399,6 +412,7 @@ const buildEntry = Effect.fn("ProviderInstanceRegistry.buildEntry")(function* <R
         driverKind: entry.driver,
         instanceId,
         displayName: entry.displayName,
+        iconKey: entry.iconKey,
         accentColor: entry.accentColor,
         reason: `Driver '${entry.driver}' failed to create instance: ${createResult.failure.detail}`,
       }),

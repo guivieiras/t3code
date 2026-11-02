@@ -417,6 +417,7 @@ export function AppearanceSettingsPanel() {
             // Environment identification's search result lands on this section.
             "appearance-interface",
             searchableSetting("composer-context").id,
+            searchableSetting("sent-message-position").id,
           ]}
         >
           <SettingsRow
@@ -538,6 +539,33 @@ export function AppearanceSettingsPanel() {
                   updateSettings({ persistComposerContextStrip: Boolean(checked) })
                 }
                 aria-label={gt("Keep composer context visible in active threads")}
+              />
+            }
+          />
+          <SettingsRow
+            {...searchableSetting("sent-message-position")}
+            description={gt(
+              "Move each sent message to the top of the conversation while its response streams. Turn off to keep following the bottom instead.",
+            )}
+            resetAction={
+              settings.pinSentMessagesToTop !== DEFAULT_UNIFIED_SETTINGS.pinSentMessagesToTop ? (
+                <SettingResetButton
+                  ariaLabel={gt("Reset sent message position to default")}
+                  onClick={() =>
+                    updateSettings({
+                      pinSentMessagesToTop: DEFAULT_UNIFIED_SETTINGS.pinSentMessagesToTop,
+                    })
+                  }
+                />
+              ) : null
+            }
+            control={
+              <Switch
+                checked={settings.pinSentMessagesToTop}
+                onCheckedChange={(checked) =>
+                  updateSettings({ pinSentMessagesToTop: Boolean(checked) })
+                }
+                aria-label={gt("Pin sent messages to top")}
               />
             }
           />

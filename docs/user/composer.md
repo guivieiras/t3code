@@ -175,3 +175,7 @@ Following an agent's file link to a file outside the workspace opens it read-onl
 ## HTML and PDF files in the file viewer
 
 On web and desktop, HTML and PDF files open rendered (HTML previews are sandboxed from your T3 Code session; line-specific HTML links open source view). On mobile, PDFs open in the native iOS viewer or an installed Android viewer.
+
+## Sent message position
+
+By default, a sent message moves to the top of the conversation while its response streams. Turn off **Settings → Appearance → Pin sent messages to top** (under **Advanced**) to keep following the bottom instead.

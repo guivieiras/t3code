@@ -469,6 +469,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/appearance",
   },
   {
+    id: "sent-message-position",
+    title: msg("Pin sent messages to top"),
+    to: "/settings/appearance",
+    searchTerms: [msg("anchor scroll follow bottom prompt timeline")],
+  },
+  {
     id: "project-grouping",
     title: msg("Project grouping"),
     to: "/settings/general",

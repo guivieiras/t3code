@@ -2,13 +2,14 @@ import {
   memo,
   useEffect,
   useState,
-  type MouseEventHandler,
+  type MouseEvent,
   type PointerEventHandler,
   type ReactNode,
 } from "react";
 import { msg, useGT, useMessages } from "gt-react";
 import {
   CheckIcon,
+  ChevronDownIcon,
   ChevronLeftIcon,
   Minimize2Icon,
   PlayIcon,
@@ -22,11 +23,14 @@ import { cn, isMacPlatform } from "~/lib/utils";
 import { useShortcutModifierState } from "../../shortcutModifierState";
 import { StageBackdropButtonArt, useSidebarStageBackdropVariant } from "../SidebarStageBackdrop";
 import { Button } from "../ui/button";
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { Spinner } from "../ui/spinner";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { composerFloatingLayerProps } from "./composerEventScope";
 import {
   alternateComposerDispatchAction,
+  type ComposerDispatchMode,
   resolveComposerDispatchMode,
 } from "@t3tools/client-runtime/state/composer-dispatch";
 
@@ -62,7 +66,8 @@ interface ComposerPrimaryActionsProps {
   canResume?: boolean;
   preserveComposerFocusOnPointerDown?: boolean;
   isEditingQueuedMessage?: boolean;
-  onSubmitMessage?: MouseEventHandler<HTMLButtonElement>;
+  /** An explicit mode comes from the send options menu, which touch screens need. */
+  onSubmitMessage?: (event: MouseEvent<HTMLElement>, dispatchMode?: ComposerDispatchMode) => void;
   onResume?: () => void;
   onPreviousPendingQuestion: () => void;
   onInterrupt: () => void;
@@ -436,6 +441,11 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
         : submitLabel);
 
   const isBusyOrHeld = isSendBusy || isSendHeld;
+  const isSubmitDisabled =
+    isBusyOrHeld ||
+    isSendDisabled ||
+    isEnvironmentUnavailable ||
+    (!hasSendableContent && !showResume);
   const sendButton = (
     <button
       type={showResume ? "button" : "submit"}
@@ -454,12 +464,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
         if (showResume) onResume?.();
         else onSubmitMessage?.(event);
       }}
-      disabled={
-        isBusyOrHeld ||
-        isSendDisabled ||
-        isEnvironmentUnavailable ||
-        (!hasSendableContent && !showResume)
-      }
+      disabled={isSubmitDisabled}
       aria-label={submitStatus ?? submitLabel}
       aria-busy={isBusyOrHeld || undefined}
     >
@@ -492,12 +497,50 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
     </button>
   );
 
-  const submit = (
+  const submitButton = (
     <Tooltip key="submit">
       <TooltipTrigger render={<span className="inline-flex" />}>{sendButton}</TooltipTrigger>
       <TooltipPopup>{submitTooltip}</TooltipPopup>
     </Tooltip>
   );
+  const submit =
+    isRunning && !isEditingQueuedMessage && !showResume ? (
+      <div className="flex items-center gap-1">
+        {submitButton}
+        <Menu>
+          <MenuTrigger
+            render={
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                aria-label={gt("Send options")}
+                {...pointerFocusProps}
+                disabled={isSubmitDisabled}
+              />
+            }
+          >
+            <ChevronDownIcon className="size-3.5" />
+          </MenuTrigger>
+          <MenuPopup align="end" side="top" {...composerFloatingLayerProps}>
+            <MenuItem
+              disabled={isSubmitDisabled || !canSteer}
+              onClick={(event) => onSubmitMessage?.(event, "steer")}
+            >
+              {gt("Steer now")}
+            </MenuItem>
+            <MenuItem
+              disabled={isSubmitDisabled}
+              onClick={(event) => onSubmitMessage?.(event, "queue")}
+            >
+              {gt("Queue message")}
+            </MenuItem>
+          </MenuPopup>
+        </Menu>
+      </div>
+    ) : (
+      submitButton
+    );
   if (compactTokens === null || hideCompactToggle) {
     return withStopButton(
       <>

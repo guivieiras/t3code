@@ -39,6 +39,16 @@ While enabled, Active is sorted by most recent return (manual reordering is paus
 
 Enable **Settings → Labs → Boring sidebar (group by project)** on web/desktop (per device) to group active threads into collapsible project folders. Pinned threads stay above; Snoozed and Settled stay below. In this mode, the Working section and sidebar drag-reordering are disabled (dragging a thread onto the composer still works).
 
+### Sidebar density
+
+Choose **Comfortable**, **Mixed**, or **Compact** in **Settings → General → Sidebar density** on web/desktop (per device) to change how active, pinned, and working threads appear:
+
+- **Comfortable**: Project, title, and environment across three lines.
+- **Mixed**: Title and status, then the project, environment, and activity indicators.
+- **Compact**: One line with the project icon, title, agent, and status or time.
+
+Every density keeps the snooze and settle buttons on hover, and hovering a row shows its full details. Settled and snoozed threads always use one line, and threads inside boring sidebar folders follow its multiline setting instead.
+
 ## Settle, snooze, and archive
 
 | Action      | When to use          | Effect                                                                                                                                         |

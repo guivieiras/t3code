@@ -27,7 +27,10 @@ import {
   keybindingValueForCommand,
   decodeProjectScriptKeybindingRule,
 } from "~/lib/projectScriptKeybindings";
-import { keybindingFromKeyboardEvent } from "~/components/settings/KeybindingsSettings.logic";
+import {
+  isFocusTraversalTabEvent,
+  keybindingFromKeyboardEvent,
+} from "~/components/settings/KeybindingsSettings.logic";
 import { commandForProjectScript, nextProjectScriptId } from "~/projectScripts";
 import { readEnvironmentScope, useEnvironmentScope } from "~/state/session";
 import { useComposerMenuState } from "./chat/useComposerMenuState";
@@ -322,7 +325,7 @@ function ProjectScriptEditorForm({
     if (!readEnvironmentScope(environmentId, editScope)) return;
     if (!readEnvironmentScope(environmentId, AuthSettingsWriteScope)) return;
     if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-    if (event.key === "Tab") return;
+    if (isFocusTraversalTabEvent(event)) return;
     // Leave bare Escape unhandled so it keeps dismissing the dialog.
     if (
       event.key === "Escape" &&

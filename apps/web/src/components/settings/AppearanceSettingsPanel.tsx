@@ -545,7 +545,7 @@ export function AppearanceSettingsPanel() {
           <SettingsRow
             {...searchableSetting("media-link-previews")}
             description={gt(
-              "Open image and video file links in chat in the expanded preview instead of the file panel. Ctrl+click still opens the file panel.",
+              "Open image and video file links in chat in the expanded preview instead of the file panel. Ctrl+click still opens the file in your editor.",
             )}
             resetAction={
               settings.openMediaLinksInPreview !==

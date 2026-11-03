@@ -7626,7 +7626,7 @@
   "c9f0ae0132e5debb": "Keep branch and worktree controls below the composer after a thread starts.",
   "997a837b4d1a3c62": "Reset composer context to default",
   "170455e28b72bdb0": "Keep composer context visible in active threads",
-  "adf31f94defd05e7": "Open image and video file links in chat in the expanded preview instead of the file panel. Ctrl+click still opens the file panel.",
+  "a6cf305cfb8fab03": "Open image and video file links in chat in the expanded preview instead of the file panel. Ctrl+click still opens the file in your editor.",
   "ed9e675e426014b6": "Reset media link previews to default",
   "c8c419c960fec9eb": "Open media links in preview",
   "8e944f7583a727fd": "Unarchive",

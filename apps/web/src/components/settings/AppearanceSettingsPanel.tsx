@@ -410,6 +410,35 @@ export function AppearanceSettingsPanel() {
             />
           }
         />
+        <SettingsRow
+          {...searchableSetting("pinned-section-headers")}
+          description={gt(
+            "Label the Pinned and Active threads in the sidebar while any thread is pinned.",
+          )}
+          resetAction={
+            settings.sidebarPinnedSectionHeaders !==
+            DEFAULT_UNIFIED_SETTINGS.sidebarPinnedSectionHeaders ? (
+              <SettingResetButton
+                ariaLabel={gt("Reset pinned section headers to default")}
+                onClick={() =>
+                  updateSettings({
+                    sidebarPinnedSectionHeaders:
+                      DEFAULT_UNIFIED_SETTINGS.sidebarPinnedSectionHeaders,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Switch
+              checked={settings.sidebarPinnedSectionHeaders}
+              onCheckedChange={(checked) =>
+                updateSettings({ sidebarPinnedSectionHeaders: Boolean(checked) })
+              }
+              aria-label={gt("Show Pinned and Active headers")}
+            />
+          }
+        />
         <AdvancedSettings
           targetIds={[
             searchableSetting("panel-animations").id,

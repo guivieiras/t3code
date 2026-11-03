@@ -19,7 +19,8 @@ import {
   type VcsStatusResult,
 } from "@t3tools/contracts";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
-import { TerminalIcon } from "lucide-react";
+import { SquareTerminalIcon, TerminalIcon } from "lucide-react";
+import { presentUnawaitedBackgroundWork } from "@t3tools/client-runtime/state/thread-execution";
 import { m, type MessageResolver } from "../i18n/messages";
 import { useEnvironment, usePrimaryEnvironmentId } from "../state/environments";
 import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
@@ -858,6 +859,30 @@ export function ThreadTerminalStatusButton({
   );
 }
 
+export const BACKGROUND_WORK_STATUS_COLOR_CLASS = "text-info-foreground";
+
+// Static on purpose: a dev server can sit in this state for hours.
+export function ThreadBackgroundWorkIndicator({ label }: { label: string | null }) {
+  if (label === null) return null;
+  return (
+    <SharedTooltipTrigger
+      render={
+        <span
+          role="img"
+          aria-label={label}
+          className={cn(
+            "inline-flex shrink-0 items-center justify-center",
+            BACKGROUND_WORK_STATUS_COLOR_CLASS,
+          )}
+        />
+      }
+      label={label}
+    >
+      <SquareTerminalIcon className="size-3.5" />
+    </SharedTooltipTrigger>
+  );
+}
+
 function ThreadStatusLabel({
   status,
   compact = false,
@@ -1029,13 +1054,15 @@ export function ThreadRowTrailingStatus({ thread }: { thread: SidebarThreadSumma
     : null;
   const remoteMachine = resolveEnvironmentMachineKind(environment?.serverConfig ?? null);
   const terminalStatus = terminalStatusFromRunningIds(runningTerminalIds, m);
+  const backgroundWorkLabel = presentUnawaitedBackgroundWork(thread.pendingBackgroundTasks, m);
 
-  if (!terminalStatus && !isRemoteThread) {
+  if (!terminalStatus && backgroundWorkLabel === null && !isRemoteThread) {
     return null;
   }
 
   return (
     <span className="inline-flex shrink-0 items-center gap-1.5">
+      <ThreadBackgroundWorkIndicator label={backgroundWorkLabel} />
       {terminalStatus ? (
         <SharedTooltipTrigger
           render={

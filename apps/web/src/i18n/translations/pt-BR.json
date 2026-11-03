@@ -7620,7 +7620,7 @@
   "c9f0ae0132e5debb": "Mantém os controles de branch e worktree abaixo do editor de mensagens depois que a thread começa.",
   "997a837b4d1a3c62": "Redefinir o contexto do editor de mensagens para o padrão",
   "170455e28b72bdb0": "Manter o contexto do editor de mensagens visível nas threads ativas",
-  "a6cf305cfb8fab03": "Abre os links de arquivos de imagem e vídeo no chat na pré-visualização ampliada em vez do painel de arquivos. Ctrl+clique continua abrindo o arquivo no seu editor.",
+  "9ec41be02ad62b77": "Abre os links de arquivos de imagem e vídeo no chat na pré-visualização ampliada em vez do painel de arquivos. Clique com o botão direito para abrir no painel lateral; Ctrl+clique continua abrindo no seu editor.",
   "ed9e675e426014b6": "Redefinir as pré-visualizações de links de mídia para o padrão",
   "c8c419c960fec9eb": "Abrir links de mídia na pré-visualização",
   "8e944f7583a727fd": "Desarquivar",

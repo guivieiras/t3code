@@ -7620,7 +7620,7 @@
   "c9f0ae0132e5debb": "Mantén los controles de rama y worktree debajo del cuadro de mensaje después de que empiece un hilo.",
   "997a837b4d1a3c62": "Restablecer el contexto del cuadro de mensaje al valor predeterminado",
   "170455e28b72bdb0": "Mantener visible el contexto del cuadro de mensaje en los hilos activos",
-  "a6cf305cfb8fab03": "Abre los enlaces a archivos de imagen y vídeo del chat en la vista previa ampliada en lugar del panel de archivos. Ctrl+clic sigue abriendo el archivo en tu editor.",
+  "9ec41be02ad62b77": "Abre los enlaces a archivos de imagen y vídeo del chat en la vista previa ampliada en lugar del panel de archivos. Haz clic derecho para abrirlo en el panel lateral; Ctrl+clic sigue abriéndolo en tu editor.",
   "ed9e675e426014b6": "Restablecer las vistas previas de enlaces multimedia al valor predeterminado",
   "c8c419c960fec9eb": "Abrir los enlaces multimedia en la vista previa",
   "8e944f7583a727fd": "Desarchivar",

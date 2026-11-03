@@ -270,6 +270,9 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
       const clicked = await api.contextMenu.show(
         [
           ...(onOpenMedia ? ([{ id: "preview-media", label: gt("Preview media") }] as const) : []),
+          ...(preferMediaPreview && onOpenMedia && threadRef && panelPath
+            ? ([{ id: "open-in-panel", label: gt("Open in side panel") }] as const)
+            : []),
           ...(onOpen ? ([{ id: "open", label: openInEditorMenuLabel }] as const) : []),
           ...(onOpenInBrowser
             ? ([{ id: "open-in-browser", label: gt("Open in integrated browser") }] as const)
@@ -288,6 +291,10 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
 
       if (clicked === "preview-media") {
         onOpenMedia?.();
+        return;
+      }
+      if (clicked === "open-in-panel") {
+        if (threadRef && panelPath) onOpenInPanel(panelPath, line);
         return;
       }
       if (clicked === "open") {

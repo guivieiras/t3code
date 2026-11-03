@@ -7626,7 +7626,7 @@
   "c9f0ae0132e5debb": "Behåll gren- och worktree-kontroller under inmatningsfältet efter att en tråd har startat.",
   "997a837b4d1a3c62": "Återställ kontext i inmatningsfältet till standard",
   "170455e28b72bdb0": "Håll inmatningsfältets kontext synlig i aktiva trådar",
-  "a6cf305cfb8fab03": "Öppna länkar till bild- och videofiler i chatten i den förstorade förhandsvisningen i stället för i filpanelen. Ctrl+klick öppnar fortfarande filen i din redigerare.",
+  "9ec41be02ad62b77": "Öppna länkar till bild- och videofiler i chatten i den förstorade förhandsvisningen i stället för i filpanelen. Högerklicka för att öppna i sidopanelen; Ctrl+klick öppnar fortfarande i din redigerare.",
   "ed9e675e426014b6": "Återställ förhandsvisning av medielänkar till standard",
   "c8c419c960fec9eb": "Öppna medielänkar i förhandsvisning",
   "8e944f7583a727fd": "Avarkivera",

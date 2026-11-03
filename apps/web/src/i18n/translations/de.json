@@ -7619,7 +7619,7 @@
   "c9f0ae0132e5debb": "Branch- und Worktree-Steuerelemente nach dem Start eines Threads unter dem Eingabefeld behalten.",
   "997a837b4d1a3c62": "Kontext im Eingabefeld auf Standard zurücksetzen",
   "170455e28b72bdb0": "Kontext des Eingabefelds in aktiven Threads sichtbar halten",
-  "a6cf305cfb8fab03": "Bild- und Videodatei-Links im Chat in der vergrößerten Vorschau statt im Datei-Panel öffnen. Ctrl+Klick öffnet die Datei weiterhin in deinem Editor.",
+  "9ec41be02ad62b77": "Bild- und Videodatei-Links im Chat in der vergrößerten Vorschau statt im Datei-Panel öffnen. Mit der rechten Maustaste öffnest du sie in der Seitenleiste; Ctrl+Klick öffnet sie weiterhin in deinem Editor.",
   "ed9e675e426014b6": "Medienlink-Vorschau auf Standard zurücksetzen",
   "c8c419c960fec9eb": "Medienlinks in der Vorschau öffnen",
   "8e944f7583a727fd": "Aus dem Archiv holen",

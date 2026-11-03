@@ -7621,7 +7621,7 @@
   "c9f0ae0132e5debb": "Garder les commandes de branche et de worktree sous la zone de saisie une fois le fil démarré.",
   "997a837b4d1a3c62": "Réinitialiser le contexte de la zone de saisie à la valeur par défaut",
   "170455e28b72bdb0": "Garder le contexte de la zone de saisie visible dans les fils actifs",
-  "a6cf305cfb8fab03": "Ouvre les liens vers des fichiers image et vidéo de la discussion dans l’aperçu agrandi plutôt que dans le panneau des fichiers. Ctrl+clic ouvre toujours le fichier dans votre éditeur.",
+  "9ec41be02ad62b77": "Ouvre les liens vers des fichiers image et vidéo de la discussion dans l’aperçu agrandi plutôt que dans le panneau des fichiers. Faites un clic droit pour l’ouvrir dans le panneau latéral ; Ctrl+clic l’ouvre toujours dans votre éditeur.",
   "ed9e675e426014b6": "Réinitialiser les aperçus des liens multimédias à la valeur par défaut",
   "c8c419c960fec9eb": "Ouvrir les liens multimédias dans l’aperçu",
   "8e944f7583a727fd": "Désarchiver",

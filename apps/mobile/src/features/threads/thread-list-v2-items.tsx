@@ -316,6 +316,18 @@ const ThreadListV2SectionDivider = memo(function ThreadListV2SectionDivider(prop
   return <ThreadListV2Section {...props} />;
 });
 
+export const ThreadListV2SectionLabel = memo(function ThreadListV2SectionLabel(props: {
+  readonly section: "pinned" | "active";
+  readonly pane?: "screen" | "sidebar";
+}) {
+  const gt = useGT();
+  const label =
+    props.section === "pinned"
+      ? gt("Pinned", { $context: "thread list section" })
+      : gt("Active", { $context: "thread list section" });
+  return <ThreadListV2Section label={label} pane={props.pane ?? "screen"} />;
+});
+
 type ThreadListV2ShelfHeaderProps = {
   readonly count: number;
   readonly disabled?: boolean;

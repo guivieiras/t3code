@@ -1234,6 +1234,10 @@ it("a new thread on a branch with changes opens them from thread details", async
       // Its own checkout, so the status subscription is this test's and not an earlier one's.
       worktreePath: "/workspace/render-43905",
     });
+  // Changes defaults to Uncommitted; this case is about the branch diff.
+  useDiffPanelStore
+    .getState()
+    .selectGitScope(scopeThreadRef(ENVIRONMENT_ID, ThreadId.make("thread-43905")), "branch");
 
   const router = getRouter(createMemoryHistory({ initialEntries: [`/draft/${draftId}`] }));
   await router.load();
@@ -1250,7 +1254,7 @@ it("a new thread on a branch with changes opens them from thread details", async
   await expect.element(page.getByText("Loading changes...")).toBeVisible();
 });
 
-it("keeps the saved Uncommitted view on mount and when reopened from thread details", async () => {
+it("defaults to Uncommitted and retains a changed scope when reopened from thread details", async () => {
   const thread = threadWithHistory("saved-diff", 1);
   using _environment = installFakeEnvironment([thread]);
   const threadRef = scopeThreadRef(ENVIRONMENT_ID, thread.id);
@@ -1258,7 +1262,6 @@ it("keeps the saved Uncommitted view on mount and when reopened from thread deta
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
   });
-  useDiffPanelStore.getState().selectGitScope(threadRef, "unstaged");
   useRightPanelStore.getState().open(threadRef, "diff");
   useRightPanelStore.getState().setThreadPanelOpen(threadRef, "popover", true);
   await page.viewport(1400, 900);
@@ -1275,4 +1278,14 @@ it("keeps the saved Uncommitted view on mount and when reopened from thread deta
   await act(() => useRightPanelStore.getState().close(threadRef));
   await userEvent.click(page.getByRole("button", { name: /^Changes/ }));
   await expect.element(page.getByRole("button", { name: "Diff scope: Uncommitted" })).toBeVisible();
+
+  await userEvent.click(page.getByRole("button", { name: "Diff scope: Uncommitted" }));
+  await userEvent.click(page.getByRole("menuitemradio", { name: "Changes", exact: true }));
+  await expect.element(page.getByRole("button", { name: "Diff scope: Changes" })).toBeVisible();
+  await act(() => {
+    useRightPanelStore.getState().close(threadRef);
+    useRightPanelStore.getState().setThreadPanelOpen(threadRef, "popover", true);
+  });
+  await userEvent.click(page.getByRole("button", { name: /^Changes/ }));
+  await expect.element(page.getByRole("button", { name: "Diff scope: Changes" })).toBeVisible();
 });

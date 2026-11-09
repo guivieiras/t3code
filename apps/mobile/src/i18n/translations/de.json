@@ -5725,10 +5725,15 @@
   "46d614fa7b4bf1e5": "Workflow-Ausführungen",
   "8520b1297f0efd9b": "Wird bei etwa {tokens} Tokens automatisch komprimiert.",
   "e4b9b6e99d9b6da1": "Der Kontext wird bei Bedarf automatisch komprimiert.",
-  "4b2b4c24eea58a62": "{percentage} genutzt · {used} von {max} Tokens",
-  "ce0545a76897e406": "{usedTokens} Tokens genutzt",
-  "ea6e084e5c17ca7a": "Insgesamt verarbeitet: {tokens}",
-  "6d13e84ad6c35bda": "Kosten: {cost}",
   "16fb3b76d0abbb2e": "Kontextfenster",
-  "661a68828fe2a95f": "Kontextfenster: {summary}"
+  "4bcb17f075b16aff": "Kontextfenster, {usage} genutzt",
+  "69c105584a454d4b": "Kontextfenster ausblenden",
+  "6496f57baeded3fa": "Nutzung des Kontextfensters",
+  "8b28a6a61e8034e9": "Insgesamt verarbeitet",
+  "5b4c71b36b979e80": "Kosten",
+  "bb131215712faa48": "Kontext komprimieren",
+  "7e089abaea9cabc0": "Verfügbar, sobald der Agent fertig ist.",
+  "98875ad0c9c951b4": "Beantworte zuerst die offene Anfrage.",
+  "52856699f23c006d": "Noch nichts zu komprimieren.",
+  "612a9041f2303da2": "Kontext konnte nicht komprimiert werden"
 }

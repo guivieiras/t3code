@@ -5719,10 +5719,15 @@
   "46d614fa7b4bf1e5": "Exécutions de workflow",
   "8520b1297f0efd9b": "Compactage automatique vers {tokens} tokens.",
   "e4b9b6e99d9b6da1": "Le contexte est compacté automatiquement si nécessaire.",
-  "4b2b4c24eea58a62": "{percentage} utilisé · {used} tokens sur {max}",
-  "ce0545a76897e406": "{usedTokens} tokens utilisés",
-  "ea6e084e5c17ca7a": "Total traité : {tokens}",
-  "6d13e84ad6c35bda": "Coût : {cost}",
   "16fb3b76d0abbb2e": "Fenêtre de contexte",
-  "661a68828fe2a95f": "Fenêtre de contexte : {summary}"
+  "4bcb17f075b16aff": "Fenêtre de contexte, {usage} utilisé",
+  "69c105584a454d4b": "Masquer la fenêtre de contexte",
+  "6496f57baeded3fa": "Utilisation de la fenêtre de contexte",
+  "8b28a6a61e8034e9": "Total traité",
+  "5b4c71b36b979e80": "Coût",
+  "bb131215712faa48": "Compacter le contexte",
+  "7e089abaea9cabc0": "Disponible quand l’agent aura terminé.",
+  "98875ad0c9c951b4": "Répondez d’abord à la demande en cours.",
+  "52856699f23c006d": "Rien à compacter pour l’instant.",
+  "612a9041f2303da2": "Impossible de compacter le contexte"
 }

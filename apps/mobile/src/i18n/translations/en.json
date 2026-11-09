@@ -5724,5 +5724,13 @@
   "99451a5d2d40440f": "Withdrawn by {by}.",
   "3ee30a50b70fffab": "Withdrawn by {by}: {reason}",
   "201490988858b511": "withdrawn by {by}",
-  "46d614fa7b4bf1e5": "Workflow runs"
+  "46d614fa7b4bf1e5": "Workflow runs",
+  "8520b1297f0efd9b": "Compacts automatically at about {tokens} tokens.",
+  "e4b9b6e99d9b6da1": "Context compacts automatically when needed.",
+  "4b2b4c24eea58a62": "{percentage} used · {used} of {max} tokens",
+  "ce0545a76897e406": "{usedTokens} tokens used",
+  "ea6e084e5c17ca7a": "Total processed: {tokens}",
+  "6d13e84ad6c35bda": "Cost: {cost}",
+  "16fb3b76d0abbb2e": "Context window",
+  "661a68828fe2a95f": "Context window: {summary}"
 }

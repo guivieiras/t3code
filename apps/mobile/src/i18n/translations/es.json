@@ -5716,5 +5716,13 @@
   "99451a5d2d40440f": "Retirada por {by}.",
   "3ee30a50b70fffab": "Retirada por {by}: {reason}",
   "201490988858b511": "retirada por {by}",
-  "46d614fa7b4bf1e5": "Ejecuciones de flujos de trabajo"
+  "46d614fa7b4bf1e5": "Ejecuciones de flujos de trabajo",
+  "8520b1297f0efd9b": "Se compacta automáticamente hacia los {tokens} tokens.",
+  "e4b9b6e99d9b6da1": "El contexto se compacta automáticamente cuando hace falta.",
+  "4b2b4c24eea58a62": "{percentage} usado · {used} de {max} tokens",
+  "ce0545a76897e406": "{usedTokens} tokens usados",
+  "ea6e084e5c17ca7a": "Total procesado: {tokens}",
+  "6d13e84ad6c35bda": "Coste: {cost}",
+  "16fb3b76d0abbb2e": "Ventana de contexto",
+  "661a68828fe2a95f": "Ventana de contexto: {summary}"
 }

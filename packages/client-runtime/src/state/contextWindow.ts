@@ -14,6 +14,8 @@ import {
   isClaudeResumeCompactionQuestion,
 } from "@t3tools/shared/claudeCompaction";
 import * as DateTime from "effect/DateTime";
+import { mFallback, msg } from "gt-i18n";
+import type { MFunctionType } from "gt-i18n/types";
 
 import { resolvePendingHandoff } from "../handoff.ts";
 import type { ThreadStructure, ThreadStructureTurnItem } from "./models.ts";
@@ -363,4 +365,19 @@ export function compactBeforeSendTokens(input: {
     })
     ? contextWindow.usedTokens
     : null;
+}
+
+export function formatContextWindowCompactionMessage(
+  autoCompactThreshold?: number | null,
+  resolve: MFunctionType = mFallback,
+  locale = "en-US",
+): string {
+  if (typeof autoCompactThreshold === "number" && autoCompactThreshold > 0) {
+    return resolve(
+      msg("Compacts automatically at about {tokens} tokens.", {
+        tokens: autoCompactThreshold.toLocaleString(locale),
+      }),
+    );
+  }
+  return resolve(msg("Context compacts automatically when needed."));
 }

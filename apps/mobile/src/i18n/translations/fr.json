@@ -5716,5 +5716,13 @@
   "99451a5d2d40440f": "Retirée par {by}.",
   "3ee30a50b70fffab": "Retirée par {by} : {reason}",
   "201490988858b511": "retirée par {by}",
-  "46d614fa7b4bf1e5": "Exécutions de workflow"
+  "46d614fa7b4bf1e5": "Exécutions de workflow",
+  "8520b1297f0efd9b": "Compactage automatique vers {tokens} tokens.",
+  "e4b9b6e99d9b6da1": "Le contexte est compacté automatiquement si nécessaire.",
+  "4b2b4c24eea58a62": "{percentage} utilisé · {used} tokens sur {max}",
+  "ce0545a76897e406": "{usedTokens} tokens utilisés",
+  "ea6e084e5c17ca7a": "Total traité : {tokens}",
+  "6d13e84ad6c35bda": "Coût : {cost}",
+  "16fb3b76d0abbb2e": "Fenêtre de contexte",
+  "661a68828fe2a95f": "Fenêtre de contexte : {summary}"
 }

@@ -5722,5 +5722,13 @@
   "99451a5d2d40440f": "Återkallad av {by}.",
   "3ee30a50b70fffab": "Återkallad av {by}: {reason}",
   "201490988858b511": "återkallad av {by}",
-  "46d614fa7b4bf1e5": "Arbetsflödeskörningar"
+  "46d614fa7b4bf1e5": "Arbetsflödeskörningar",
+  "8520b1297f0efd9b": "Komprimeras automatiskt vid cirka {tokens} token.",
+  "e4b9b6e99d9b6da1": "Kontexten komprimeras automatiskt vid behov.",
+  "4b2b4c24eea58a62": "{percentage} använt · {used} av {max} token",
+  "ce0545a76897e406": "{usedTokens} token använda",
+  "ea6e084e5c17ca7a": "Totalt bearbetat: {tokens}",
+  "6d13e84ad6c35bda": "Kostnad: {cost}",
+  "16fb3b76d0abbb2e": "Kontextfönster",
+  "661a68828fe2a95f": "Kontextfönster: {summary}"
 }

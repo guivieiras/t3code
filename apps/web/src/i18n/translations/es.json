@@ -13048,5 +13048,8 @@
   "95435f0b59cb2193": "Vista previa de audio",
   "4a12506938295127": "Introduce primero {field}.",
   "5807c08e225c6b3d": "Descargar",
-  "0d50b5bfe7151ece": "No se pudo descargar el archivo"
+  "0d50b5bfe7151ece": "No se pudo descargar el archivo",
+  "a757b21b8f0b7dc1": "Estimación a precios de API",
+  "0fea97ec603992d4": "{tokens} tokens sin precio",
+  "28706eef862c32ad": "Tokens: {tokens} usados, unos {cost}"
 }

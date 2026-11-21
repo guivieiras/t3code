@@ -20,6 +20,8 @@ function makeUiState(overrides: Partial<UiState> = {}): UiState {
     projectExpandedById: {},
     projectOrder: [],
     sidebarProjectScopeKeys: [],
+    sidebarProjectScopeMode: "show",
+    sidebarHiddenProjectKeys: [],
     threadLastVisitedAtById: {},
     defaultAdvertisedEndpointKey: null,
     pullRequestMergeMethod: "merge",
@@ -118,6 +120,8 @@ describe("parsePersistedState", () => {
       },
       defaultAdvertisedEndpointKey: "desktop-core:lan:http",
       sidebarProjectScopeKeys: [],
+      sidebarProjectScopeMode: "show",
+      sidebarHiddenProjectKeys: [],
       pullRequestMergeMethod: "merge",
     });
   });
@@ -205,6 +209,8 @@ describe("uiStateStore persistence", () => {
       defaultAdvertisedEndpointKey: "desktop-core:lan:http",
       sidebarProjectScopeKeys: [],
       sidebarProjectScopeKey: null,
+      sidebarProjectScopeMode: "show",
+      sidebarHiddenProjectKeys: [],
       pullRequestMergeMethod: "merge",
     });
     expect(parsePersistedState(persisted)).toEqual({
@@ -221,6 +227,27 @@ describe("uiStateStore persistence", () => {
     ) as PersistedUiState;
 
     expect(parsePersistedState(persisted).sidebarProjectScopeKeys).toEqual(keys);
+  });
+
+  it("restores hide mode and its hidden projects apart from the shown ones", () => {
+    persistState(
+      makeUiState({
+        sidebarProjectScopeKeys: ["github.com/pingdotgg/t3code"],
+        sidebarProjectScopeMode: "hide",
+        sidebarHiddenProjectKeys: ["github.com/pingdotgg/uploadthing"],
+      }),
+    );
+
+    const restored = parsePersistedState(
+      JSON.parse(localStorageStub.getItem(PERSISTED_STATE_KEY) ?? "{}") as PersistedUiState,
+    );
+
+    expect(restored.sidebarProjectScopeMode).toBe("hide");
+    expect(restored.sidebarHiddenProjectKeys).toEqual(["github.com/pingdotgg/uploadthing"]);
+    expect(restored.sidebarProjectScopeKeys).toEqual(["github.com/pingdotgg/t3code"]);
+    expect(parsePersistedState({ sidebarProjectScopeMode: "bogus" }).sidebarProjectScopeMode).toBe(
+      "show",
+    );
   });
 
   it("keeps a single-project scope readable by older clients", () => {

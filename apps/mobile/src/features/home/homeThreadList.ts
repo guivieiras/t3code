@@ -1,7 +1,9 @@
 import {
   buildProjectGroups,
   pickableProjectGroups,
+  resolveProjectFilterGroups,
   resolveScratchProjectScopeKey,
+  type ProjectFilterMode,
 } from "@t3tools/client-runtime/state/project-grouping";
 import type {
   EnvironmentProject,
@@ -81,40 +83,46 @@ export function buildHomeProjectScopes(
   });
 }
 
-/** The scope the thread list's project filter shows; an archived or unknown key shows all projects. */
-export function resolveHomeProjectFilterScope(
+export interface HomeProjectFilter {
+  readonly mode: ProjectFilterMode;
+  /** The active mode's projects: shown in "show", hidden in "hide". Empty when nothing is filtered. */
+  readonly chosen: ReadonlyArray<HomeProjectScope>;
+  /** The listed projects, or null for every project. */
+  readonly projectRefs: ReadonlyArray<ScopedProjectRef> | null;
+  /** Changes whenever the listed projects do. */
+  readonly key: string;
+}
+
+/** The thread list's project filter; archived or unknown keys filter nothing. */
+export function resolveHomeProjectFilter(
   scopes: ReadonlyArray<HomeProjectScope>,
   projects: ReadonlyArray<EnvironmentProject>,
   options: {
-    readonly selectedProjectKey: string | null;
+    readonly projectFilterMode: ProjectFilterMode;
+    readonly shownProjectKeys: ReadonlyArray<string>;
+    readonly hiddenProjectKeys: ReadonlyArray<string>;
     readonly projectGroupingMode: SidebarProjectGroupingMode;
   },
-): HomeProjectScope | null {
+): HomeProjectFilter {
+  const mode = options.projectFilterMode;
   // A legacy per-environment scratch key resolves here; the stored value is only
   // rewritten when the user picks a filter.
-  const key = resolveScratchProjectScopeKey(options.selectedProjectKey, projects, {
-    sidebarProjectGroupingMode: options.projectGroupingMode,
-    sidebarProjectGroupingOverrides: {},
-  });
-  return pickableProjectGroups(scopes).find((scope) => scope.key === key) ?? null;
-}
-
-export function findHomeProjectScope(
-  scopes: ReadonlyArray<HomeProjectScope>,
-  key: string | null,
-): HomeProjectScope | null {
-  if (key === null) {
-    return null;
-  }
-  return (
-    scopes.find((scope) => scope.key === key) ??
-    scopes.find((scope) =>
-      scope.projectRefs.some(
-        (projectRef) => scopedProjectKey(projectRef.environmentId, projectRef.projectId) === key,
-      ),
-    ) ??
-    null
+  const keys = (mode === "hide" ? options.hiddenProjectKeys : options.shownProjectKeys).map(
+    (key) =>
+      resolveScratchProjectScopeKey(key, projects, {
+        sidebarProjectGroupingMode: options.projectGroupingMode,
+        sidebarProjectGroupingOverrides: {},
+      }) ?? key,
   );
+  const listed = resolveProjectFilterGroups({ groups: scopes, mode, keys, keyOf: (s) => s.key });
+  if (listed.length === 0) return { mode, chosen: [], projectRefs: null, key: "all" };
+  const chosen = pickableProjectGroups(scopes).filter((scope) => keys.includes(scope.key));
+  return {
+    mode,
+    chosen,
+    projectRefs: listed.flatMap((scope) => scope.projectRefs),
+    key: `${mode}:${chosen.map((scope) => scope.key).join(",")}`,
+  };
 }
 
 export function sortHomeProjectScopes(input: {

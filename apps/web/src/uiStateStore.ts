@@ -2,6 +2,7 @@ import { Debouncer } from "@tanstack/react-pacer";
 import { PullRequestMergeMethod } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { create } from "zustand";
+import type { ProjectFilterMode } from "@t3tools/client-runtime/state/project-grouping";
 import { normalizeProjectPathForComparison } from "@t3tools/client-runtime/state/projects";
 
 export const PERSISTED_STATE_KEY = "t3code:ui-state:v1";
@@ -28,6 +29,8 @@ export interface PersistedUiState {
   defaultAdvertisedEndpointKey?: string | null;
   sidebarProjectScopeKey?: string | null;
   sidebarProjectScopeKeys?: string[];
+  sidebarProjectScopeMode?: string;
+  sidebarHiddenProjectKeys?: string[];
   pullRequestMergeMethod?: string;
 }
 
@@ -35,6 +38,9 @@ export interface UiProjectState {
   projectExpandedById: Record<string, boolean>;
   projectOrder: string[];
   sidebarProjectScopeKeys: string[];
+  /** Picks which key list the sidebar filter applies; each mode keeps its own. */
+  sidebarProjectScopeMode: ProjectFilterMode;
+  sidebarHiddenProjectKeys: string[];
 }
 
 export interface UiThreadState {
@@ -56,6 +62,8 @@ const initialState: UiState = {
   projectExpandedById: {},
   projectOrder: [],
   sidebarProjectScopeKeys: [],
+  sidebarProjectScopeMode: "show",
+  sidebarHiddenProjectKeys: [],
   threadLastVisitedAtById: {},
   defaultAdvertisedEndpointKey: null,
   pullRequestMergeMethod: "merge",
@@ -144,6 +152,8 @@ export function parsePersistedState(parsed: PersistedUiState): UiState {
     sidebarProjectScopeKeys: sanitizeStringArray(
       parsed.sidebarProjectScopeKeys ?? [parsed.sidebarProjectScopeKey],
     ),
+    sidebarProjectScopeMode: parsed.sidebarProjectScopeMode === "hide" ? "hide" : "show",
+    sidebarHiddenProjectKeys: sanitizeStringArray(parsed.sidebarHiddenProjectKeys),
     pullRequestMergeMethod: isPullRequestMergeMethod(parsed.pullRequestMergeMethod)
       ? parsed.pullRequestMergeMethod
       : initialState.pullRequestMergeMethod,
@@ -190,6 +200,8 @@ export function persistState(state: UiState): void {
           state.sidebarProjectScopeKeys.length === 1
             ? (state.sidebarProjectScopeKeys[0] ?? null)
             : null,
+        sidebarProjectScopeMode: state.sidebarProjectScopeMode,
+        sidebarHiddenProjectKeys: state.sidebarHiddenProjectKeys,
         pullRequestMergeMethod: state.pullRequestMergeMethod,
       } satisfies PersistedUiState),
     );
@@ -263,18 +275,19 @@ function setDefaultAdvertisedEndpointKey(state: UiState, key: string | null): Ui
   };
 }
 
-function setSidebarProjectScopeKeys(state: UiState, projectKeys: readonly string[]): UiState {
+function setSidebarProjectKeys(
+  state: UiState,
+  field: "sidebarProjectScopeKeys" | "sidebarHiddenProjectKeys",
+  projectKeys: readonly string[],
+): UiState {
   const nextKeys = sanitizeStringArray(projectKeys);
   if (
-    nextKeys.length === state.sidebarProjectScopeKeys.length &&
-    nextKeys.every((key, index) => key === state.sidebarProjectScopeKeys[index])
+    nextKeys.length === state[field].length &&
+    nextKeys.every((key, index) => key === state[field][index])
   ) {
     return state;
   }
-  return {
-    ...state,
-    sidebarProjectScopeKeys: nextKeys,
-  };
+  return { ...state, [field]: nextKeys };
 }
 
 function setPullRequestMergeMethod(state: UiState, method: PullRequestMergeMethod): UiState {
@@ -365,6 +378,8 @@ interface UiStateStore extends UiState {
   markThreadUnread: (threadId: string, latestTurnCompletedAt: string | null | undefined) => void;
   setDefaultAdvertisedEndpointKey: (key: string | null) => void;
   setSidebarProjectScopeKeys: (projectKeys: readonly string[]) => void;
+  setSidebarHiddenProjectKeys: (projectKeys: readonly string[]) => void;
+  setSidebarProjectScopeMode: (mode: ProjectFilterMode) => void;
   setPullRequestMergeMethod: (method: PullRequestMergeMethod) => void;
   setProjectExpanded: (projectIds: string | readonly string[], expanded: boolean) => void;
   reorderProjects: (
@@ -383,7 +398,13 @@ export const useUiStateStore = create<UiStateStore>((set) => ({
   setDefaultAdvertisedEndpointKey: (key) =>
     set((state) => setDefaultAdvertisedEndpointKey(state, key)),
   setSidebarProjectScopeKeys: (projectKeys) =>
-    set((state) => setSidebarProjectScopeKeys(state, projectKeys)),
+    set((state) => setSidebarProjectKeys(state, "sidebarProjectScopeKeys", projectKeys)),
+  setSidebarHiddenProjectKeys: (projectKeys) =>
+    set((state) => setSidebarProjectKeys(state, "sidebarHiddenProjectKeys", projectKeys)),
+  setSidebarProjectScopeMode: (mode) =>
+    set((state) =>
+      state.sidebarProjectScopeMode === mode ? state : { ...state, sidebarProjectScopeMode: mode },
+    ),
   setPullRequestMergeMethod: (method) => set((state) => setPullRequestMergeMethod(state, method)),
   setProjectExpanded: (projectIds, expanded) =>
     set((state) => setProjectExpanded(state, projectIds, expanded)),

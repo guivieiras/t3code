@@ -92,8 +92,8 @@ import {
 } from "./workspace/workspace-detail-selection";
 import { startOpeningDetail } from "./workspace/useSelectWorkspaceDetail";
 import { useWorkspaceTabs } from "./workspace/WorkspaceTabsContext";
-import { HomeListOptionsProvider } from "../home/home-list-options";
-import { buildHomeProjectScopes, resolveHomeProjectFilterScope } from "../home/homeThreadList";
+import { defaultHomeListOptions, HomeListOptionsProvider } from "../home/home-list-options";
+import { buildHomeProjectScopes, resolveHomeProjectFilter } from "../home/homeThreadList";
 import { newTaskDestination, newTaskFilteredProject } from "../threads/new-task-project-selection";
 import { RenderErrorBoundary, RenderFailureView } from "../../components/RenderErrorBoundary";
 import { PaneContext } from "../../components/ui/Pane";
@@ -630,11 +630,17 @@ function AdaptiveWorkspaceLayoutContent(
       appAtomRegistry.get(savedConnectionsByIdAtom)[listFilters.environmentId] !== undefined
         ? listFilters.environmentId
         : null;
-    const filteredScope = resolveHomeProjectFilterScope(
+    const listOptions = defaultHomeListOptions(listFilters);
+    const projectFilter = resolveHomeProjectFilter(
       buildHomeProjectScopes({ projects, environmentId: listEnvironmentId, projectGroupingMode }),
       projects,
-      { selectedProjectKey: listFilters?.projectKey ?? null, projectGroupingMode },
+      { ...listOptions, projectGroupingMode },
     );
+    // Only a filter down to one project names where a new task goes.
+    const filteredScope =
+      projectFilter.mode === "show" && projectFilter.chosen.length === 1
+        ? projectFilter.chosen[0]!
+        : null;
     const connectedEnvironmentIds = new Set(
       appAtomRegistry
         .get(workspaceConnections.environmentsAtom)

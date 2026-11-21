@@ -9,6 +9,7 @@ import {
   pickableProjectGroups,
   derivePhysicalProjectKey,
   resolveGroupDefaultProject,
+  resolveProjectFilterGroups,
   resolveScratchProjectScopeKey,
   sortProjectsByGroupOrder,
   type ProjectGroupingSettings,
@@ -539,6 +540,31 @@ describe("project pins and archives", () => {
       { key: "d", pinned: false, archived: true },
     ]);
     expect(pickable.map((entry) => entry.key)).toEqual(["c", "a"]);
+  });
+});
+
+describe("resolveProjectFilterGroups", () => {
+  const groups = [
+    { key: "a", pinned: false, archived: false },
+    { key: "b", pinned: false, archived: true },
+    { key: "c", pinned: true, archived: false },
+    { key: "d", pinned: false, archived: false },
+  ];
+  const resolve = (mode: "show" | "hide", keys: string[]) =>
+    resolveProjectFilterGroups({ groups, mode, keys, keyOf: (group) => group.key }).map(
+      (group) => group.key,
+    );
+
+  it.each([
+    { mode: "show", keys: [], listed: [] },
+    { mode: "show", keys: ["a", "d"], listed: ["a", "d"] },
+    { mode: "show", keys: ["b"], listed: [] },
+    { mode: "hide", keys: [], listed: [] },
+    { mode: "hide", keys: ["a"], listed: ["c", "d", "b"] },
+    { mode: "hide", keys: ["a", "c", "d"], listed: [] },
+    { mode: "hide", keys: ["b", "gone"], listed: [] },
+  ] as const)("$mode $keys lists $listed", ({ mode, keys, listed }) => {
+    expect(resolve(mode, [...keys])).toEqual(listed);
   });
 });
 

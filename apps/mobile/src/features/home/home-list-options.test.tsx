@@ -39,13 +39,36 @@ it("saves the scope from every update made in one event", async () => {
   );
   act(() => {
     controls!.setSelectedEnvironmentId(ENVIRONMENT);
-    controls!.setSelectedProjectKey("env-1:project-1");
+    controls!.setProjectFilterKeys(["env-1:project-1"]);
   });
 
   expect(harness.saved.at(-1)).toEqual({
-    threadListFilters: { environmentId: ENVIRONMENT, projectKey: "env-1:project-1" },
+    threadListFilters: {
+      environmentId: ENVIRONMENT,
+      projectKey: "env-1:project-1",
+      projectKeys: ["env-1:project-1"],
+      projectFilterMode: "show",
+      hiddenProjectKeys: [],
+    },
   });
   expect(controls!.options.selectedEnvironmentId).toBe(ENVIRONMENT);
-  expect(controls!.options.selectedProjectKey).toBe("env-1:project-1");
+  expect(controls!.options.shownProjectKeys).toEqual(["env-1:project-1"]);
+
+  // Each mode keeps its own projects; older clients read no single project from a hide filter.
+  act(() => {
+    controls!.setProjectFilterMode("hide");
+  });
+  act(() => {
+    controls!.setProjectFilterKeys(["env-1:project-2", "env-1:project-3"]);
+  });
+  expect(harness.saved.at(-1)).toEqual({
+    threadListFilters: {
+      environmentId: ENVIRONMENT,
+      projectKey: null,
+      projectKeys: ["env-1:project-1"],
+      projectFilterMode: "hide",
+      hiddenProjectKeys: ["env-1:project-2", "env-1:project-3"],
+    },
+  });
   act(() => root.unmount());
 });

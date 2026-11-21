@@ -7,10 +7,12 @@ import {
   buildProjectGroups,
   derivePhysicalProjectKey,
   isPickableProjectMember,
+  resolveProjectFilterGroups,
   resolveScratchProjectScopeKey,
   selectGroupDefaultProject,
   type ProjectGroupingSettings,
 } from "@t3tools/client-runtime/state/project-grouping";
+import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
 import { msg } from "gt-react";
 
 import { m, type MessageResolver } from "./i18n/messages";
@@ -121,6 +123,35 @@ export function resolveSidebarProjectScopeKeys(input: {
   return [
     ...new Set(input.keys.flatMap((key) => resolveSidebarProjectScopeKey({ ...input, key }) ?? [])),
   ];
+}
+
+/** Whether the sidebar's hide filter leaves this project out, grouped as the sidebar groups it. */
+export function isProjectHiddenBySidebarFilter(input: {
+  readonly projects: ReadonlyArray<EnvironmentProject>;
+  readonly settings: ProjectGroupingSettings;
+  readonly hiddenKeys: ReadonlyArray<string>;
+  readonly projectRef: ScopedProjectRef;
+}): boolean {
+  if (input.hiddenKeys.length === 0) return false;
+  const listed = resolveProjectFilterGroups({
+    groups: buildProjectGroups({
+      projects: input.projects,
+      settings: input.settings,
+      groupScratchProjects: true,
+    }),
+    mode: "hide",
+    keys: input.hiddenKeys,
+    keyOf: (group) => group.key,
+  });
+  const { environmentId, projectId } = input.projectRef;
+  return (
+    listed.length > 0 &&
+    !listed.some((group) =>
+      group.memberProjectRefs.some(
+        (ref) => ref.environmentId === environmentId && ref.projectId === projectId,
+      ),
+    )
+  );
 }
 
 export function buildPhysicalToLogicalProjectKeyMap(input: {

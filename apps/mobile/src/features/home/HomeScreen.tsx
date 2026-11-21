@@ -768,7 +768,9 @@ export function HomeScreen(props: HomeScreenProps) {
           <SwipeableScrollGateProvider enabled={swipeEnabled} activation={swipeRowActivation}>
             <GestureDetector gesture={homeScrollGesture}>
               <AnimatedLegendList
-                itemLayoutAnimation={THREAD_LIST_ROW_LAYOUT}
+                // Row transitions on the always-mounted phone list starve React's commits; see
+                // "Mobile looping animations" in docs/internals/performance-regressions.md.
+                itemLayoutAnimation={sidebarSurface ? THREAD_LIST_ROW_LAYOUT : undefined}
                 ref={listRef}
                 onLoad={() => {
                   settleLaunchSplashHomeRows();

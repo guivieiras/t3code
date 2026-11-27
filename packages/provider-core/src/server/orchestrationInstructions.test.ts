@@ -5,9 +5,21 @@ import {
   T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
   T3_CODE_ORCHESTRATION_INSTRUCTIONS,
   t3AcpPromptWithInstructions,
+  t3CodeOrchestrationSections,
   t3OrchestrationPrompt,
   t3OrchestrationSystemPrompt,
 } from "./orchestrationInstructions.ts";
+
+describe("T3 orchestration sections", () => {
+  it("stay under Codex's 4,000-byte entry limit", () => {
+    const sections = [true, false].flatMap((nativeSubagents) =>
+      t3CodeOrchestrationSections(nativeSubagents),
+    );
+    for (const section of sections) {
+      assert.isBelow(new TextEncoder().encode(section).byteLength, 4000);
+    }
+  });
+});
 
 describe("T3 device instructions", () => {
   it("route device work through device_open and give Claude the line that loads the tools", () => {

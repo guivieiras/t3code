@@ -25,6 +25,7 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { ListChoiceRow as SettingsChoiceRow } from "../../components/ui/ListChoiceRow";
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
+import type { SidebarThreadSortOrder } from "@t3tools/contracts";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { planAutoSettleSettingsSync, type AutoSettleSettings } from "./autoSettleSettingsSync";
 import { useSettingsEnvironmentFilter } from "./settings-environment-filter";
@@ -70,6 +71,15 @@ export function SettingsLabsRouteScreen() {
     </SettingsScreen>
   );
 }
+
+const THREAD_ORDER_OPTIONS: ReadonlyArray<{
+  readonly order: SidebarThreadSortOrder;
+  readonly label: string;
+}> = [
+  { order: "manual", label: msg("Manual") },
+  { order: "updated_at", label: msg("Last user message") },
+  { order: "created_at", label: msg("Created at") },
+];
 
 const AUTO_SETTLE_DEFAULT_DAYS = DEFAULT_SERVER_SETTINGS.sidebarAutoSettleAfterDays ?? 7;
 
@@ -214,10 +224,14 @@ export function AutoSettleSettingsRows(props: {
 
 export function WorkingSectionSettings() {
   const gt = useGT();
+  const m = useMessages();
   const savePreferences = useAtomCommand(saveMobilePreferences);
   const preferences = useAtomValue(mobilePreferencesAtom);
   const workingShelfEnabled =
     AsyncResult.isSuccess(preferences) && preferences.value.workingShelfEnabled !== false;
+  const threadSortOrder = AsyncResult.isSuccess(preferences)
+    ? (preferences.value.threadSortOrder ?? "manual")
+    : null;
 
   return (
     <View className="gap-3">
@@ -236,6 +250,24 @@ export function WorkingSectionSettings() {
           Fold working and monitoring threads into a Working section. They return to the top of the
           list when they need you. While this is on, active threads are ordered by time and cannot
           be moved.
+        </T>
+      </Text>
+      <SettingsSection title={gt("Thread order")}>
+        {THREAD_ORDER_OPTIONS.map((option, index) => (
+          <SettingsChoiceRow
+            key={option.order}
+            label={m(option.label)}
+            selected={threadSortOrder === option.order}
+            separated={index > 0}
+            disabled={threadSortOrder === null}
+            onPress={() => savePreferences({ threadSortOrder: option.order })}
+          />
+        ))}
+      </SettingsSection>
+      <Text className="px-2 text-sm text-foreground-muted">
+        <T>
+          Orders pinned threads, and active threads while the Working section is off. Only Manual
+          lets you move threads within a section.
         </T>
       </Text>
     </View>

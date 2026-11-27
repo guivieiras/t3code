@@ -26,6 +26,7 @@ import {
   type QuitConfirmationMode,
   SidebarDensity,
   SidebarProjectSortOrder,
+  SidebarThreadSortOrder,
   ScreenReaderAnnouncements,
   ToolCallVisibility,
 } from "@t3tools/contracts/settings";
@@ -159,6 +160,13 @@ const SIDEBAR_DENSITY_LABELS: Record<SidebarDensity, string> = {
   compact: msg("Compact"),
 };
 const isSidebarDensity = Schema.is(SidebarDensity);
+
+const SIDEBAR_THREAD_SORT_ORDER_LABELS: Record<SidebarThreadSortOrder, string> = {
+  updated_at: msg("Last user message"),
+  created_at: msg("Created at"),
+  manual: msg("Manual"),
+};
+const isSidebarThreadSortOrder = Schema.is(SidebarThreadSortOrder);
 
 const TIMESTAMP_FORMAT_LABELS = {
   locale: msg("System default"),
@@ -556,6 +564,9 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.sidebarDensity !== DEFAULT_UNIFIED_SETTINGS.sidebarDensity
       ? [gt("Sidebar density")]
       : []),
+    ...(settings.sidebarThreadSortOrder !== DEFAULT_UNIFIED_SETTINGS.sidebarThreadSortOrder
+      ? [gt("Thread order")]
+      : []),
     ...(settings.sidebarWorkingShelfEnabled !== DEFAULT_UNIFIED_SETTINGS.sidebarWorkingShelfEnabled
       ? [gt("Working section")]
       : []),
@@ -767,6 +778,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       sidebarProjectGroupingMode: DEFAULT_UNIFIED_SETTINGS.sidebarProjectGroupingMode,
       sidebarProjectSortOrder: DEFAULT_UNIFIED_SETTINGS.sidebarProjectSortOrder,
       sidebarDensity: DEFAULT_UNIFIED_SETTINGS.sidebarDensity,
+      sidebarThreadSortOrder: DEFAULT_UNIFIED_SETTINGS.sidebarThreadSortOrder,
       sidebarWorkingShelfEnabled: DEFAULT_UNIFIED_SETTINGS.sidebarWorkingShelfEnabled,
       showThreadShortcutHints: DEFAULT_UNIFIED_SETTINGS.showThreadShortcutHints,
       sidebarAutoSettleAfterDays: DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleAfterDays,
@@ -1023,6 +1035,50 @@ export function GeneralSettingsPanel() {
                 {SidebarDensity.literals.map((density) => (
                   <SelectItem hideIndicator key={density} value={density}>
                     {m(SIDEBAR_DENSITY_LABELS[density])}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
+          }
+        />
+        <SettingsRow
+          {...setting("thread-order")}
+          description={
+            <T>
+              Order of pinned threads, and of active threads while the Working section is off.
+              Choose Manual to drag them into place.
+            </T>
+          }
+          resetAction={
+            settings.sidebarThreadSortOrder !== DEFAULT_UNIFIED_SETTINGS.sidebarThreadSortOrder ? (
+              <SettingResetButton
+                ariaLabel={gt("Reset thread order to default")}
+                onClick={() =>
+                  updateSettings({
+                    sidebarThreadSortOrder: DEFAULT_UNIFIED_SETTINGS.sidebarThreadSortOrder,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Select
+              value={settings.sidebarThreadSortOrder}
+              onValueChange={(value) => {
+                if (isSidebarThreadSortOrder(value)) {
+                  updateSettings({ sidebarThreadSortOrder: value });
+                }
+              }}
+            >
+              <SelectTrigger size="sm" className="w-full sm:w-44" aria-label={gt("Thread order")}>
+                <SelectValue>
+                  {m(SIDEBAR_THREAD_SORT_ORDER_LABELS[settings.sidebarThreadSortOrder])}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectPopup align="end" alignItemWithTrigger={false}>
+                {SidebarThreadSortOrder.literals.map((sortOrder) => (
+                  <SelectItem hideIndicator key={sortOrder} value={sortOrder}>
+                    {m(SIDEBAR_THREAD_SORT_ORDER_LABELS[sortOrder])}
                   </SelectItem>
                 ))}
               </SelectPopup>

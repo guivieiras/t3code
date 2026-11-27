@@ -526,6 +526,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("compact mixed comfortable rows thread list sidebar dense")],
   },
   {
+    id: "thread-order",
+    title: msg("Thread order"),
+    to: "/settings/general",
+    searchTerms: [msg("sort threads sidebar active manual drag created recent latest message")],
+  },
+  {
     id: "working-shelf",
     title: msg("Working section"),
     to: "/settings/general",

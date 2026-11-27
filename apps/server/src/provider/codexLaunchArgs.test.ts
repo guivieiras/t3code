@@ -9,6 +9,32 @@ import {
   resolveCodexLaunchArgs,
 } from "./codexLaunchArgs.ts";
 
+describe("resolveCodexLaunchArgs", () => {
+  it("keeps an OpenRouter connection when the env override replaces launch arguments", () => {
+    const resolved = resolveCodexLaunchArgs(
+      { launchArgs: "--yolo", connection: "openrouter" },
+      { T3CODE_CODEX_LAUNCH_ARGS: "--strict-config" },
+    );
+    NodeAssert.ok(resolved.startsWith("--strict-config "));
+    NodeAssert.ok(!resolved.includes("--yolo"));
+    NodeAssert.ok(resolved.includes(`'model_provider="openrouter"'`));
+
+    const escaped = resolveCodexLaunchArgs(
+      { launchArgs: "", connection: "openrouter" },
+      { T3CODE_CODEX_LAUNCH_ARGS: "--cloud-skills-snapshot skills.json\\ " },
+    );
+    NodeAssert.deepStrictEqual(codexAppServerArgs(escaped).slice(3, 6), [
+      "--cloud-skills-snapshot",
+      "skills.json ",
+      "-c",
+    ]);
+  });
+
+  it("passes native launch arguments through untouched", () => {
+    NodeAssert.equal(resolveCodexLaunchArgs({ launchArgs: " --yolo " }, {}), "--yolo");
+  });
+});
+
 describe("codexAppServerArgs", () => {
   it.each([
     {
@@ -36,7 +62,10 @@ describe("codexAppServerArgs", () => {
       expected: ["--strict-config"],
     },
   ])("asks Codex to unload unsubscribed threads immediately and $name", (row) => {
-    const launchArgs = resolveCodexLaunchArgs(row.launchArgs, row.environment ?? {});
+    const launchArgs = resolveCodexLaunchArgs(
+      { launchArgs: row.launchArgs },
+      row.environment ?? {},
+    );
     NodeAssert.deepStrictEqual(codexAppServerArgs(launchArgs, row.version), [
       "app-server",
       "-c",

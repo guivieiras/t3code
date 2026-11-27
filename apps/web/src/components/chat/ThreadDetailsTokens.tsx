@@ -1,11 +1,12 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
+  formatThreadTokenCost,
   threadTokenUsageCost,
   threadTokenUsageRows,
   threadTokenUsageTotal,
 } from "@t3tools/client-runtime/state/thread-token-usage";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { formatCount, formatUsd } from "@t3tools/shared/usageFormat";
+import { formatCount } from "@t3tools/shared/usageFormat";
 import { AsyncResult } from "effect/reactivity";
 import { T, useGT, useLocale, useMessages } from "gt-react";
 import { ChevronDownIcon } from "lucide-react";
@@ -60,7 +61,7 @@ export function ThreadDetailsTokens({
               ? gt("Tokens: {tokens} used", { tokens: formatCount(total, locale) })
               : gt("Tokens: {tokens} used, about {cost}", {
                   tokens: formatCount(total, locale),
-                  cost: formatUsd(cost, locale),
+                  cost: formatThreadTokenCost(cost, locale),
                 })
           }
           className="group/tokens flex h-6 w-full items-center justify-between gap-3 rounded-lg px-2.5 text-xs outline-none hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-panel-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:data-panel-open:bg-white/[0.08]"
@@ -71,7 +72,7 @@ export function ThreadDetailsTokens({
           <span className="flex items-center gap-1 font-medium text-foreground/80 tabular-nums">
             {formatContextWindowTokens(total)}
             {cost === null ? null : (
-              <span className="text-muted-foreground">· {formatUsd(cost, locale)}</span>
+              <span className="text-muted-foreground">· {formatThreadTokenCost(cost, locale)}</span>
             )}
             <ChevronDownIcon
               aria-hidden
@@ -92,7 +93,7 @@ export function ThreadDetailsTokens({
                 </dt>
                 <dd className="tabular-nums">{formatContextWindowTokens(row.tokens)}</dd>
                 <dd className="text-end tabular-nums">
-                  {row.costUsd === null ? null : formatUsd(row.costUsd, locale)}
+                  {row.costUsd === null ? null : formatThreadTokenCost(row.costUsd, locale)}
                 </dd>
               </div>
             ))}

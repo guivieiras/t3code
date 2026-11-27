@@ -2,6 +2,7 @@ import type {
   OrchestrationV2ProviderTurn,
   OrchestrationV2ThreadTokenUsage,
 } from "@t3tools/contracts";
+import { formatUsd } from "@t3tools/shared/usageFormat";
 import * as DateTime from "effect/DateTime";
 import { mFallback, msg } from "gt-i18n";
 import type { MFunctionType } from "gt-i18n/types";
@@ -83,4 +84,11 @@ export function threadTokenUsageRows(
     });
   }
   return rows;
+}
+
+/** Cents, with a nonzero amount below one cent shown as such rather than as $0.00. */
+export function formatThreadTokenCost(costUsd: number, locale?: string): string {
+  return costUsd > 0 && costUsd < 0.005
+    ? `<${formatUsd(0.01, locale)}`
+    : formatUsd(costUsd, locale);
 }

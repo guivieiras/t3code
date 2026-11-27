@@ -108,6 +108,7 @@ import { reviewEnvironment } from "~/state/review";
 import { revisionedQuery } from "~/state/revisionedQuery";
 import {
   selectThreadBranchBaseRef,
+  selectThreadDiffPanelSelection,
   useDiffPanelSessionStore,
   useDiffPanelStore,
 } from "~/diffPanelStore";
@@ -173,6 +174,8 @@ interface GitActionsControlProps extends GitActionsViewProps {
   quietUntilWork?: boolean;
   /** The ref the Changes row compares against, when the viewer picked one. */
   changesBaseRef?: string | null;
+  /** Which diff the Changes row totals, following the viewer's Diff panel scope. */
+  changesScope?: "branch" | "unstaged";
 }
 
 interface ThreadGitActionsControlProps extends GitActionsViewProps {
@@ -1001,6 +1004,7 @@ function CheckoutGitActionsControl({
   branchFollower,
   quietUntilWork = false,
   changesBaseRef = null,
+  changesScope = "branch",
   compact = false,
   showActions = true,
   showChanges = true,
@@ -1080,6 +1084,7 @@ function CheckoutGitActionsControl({
     showChanges &&
       isRepo &&
       canReadFiles &&
+      changesScope === "branch" &&
       changesStatusRevision !== null &&
       activeEnvironmentId !== null &&
       gitCwd !== null
@@ -1102,6 +1107,7 @@ function CheckoutGitActionsControl({
   const resolvedChangesTotals = resolveChangesTotals(
     gitStatusForActions,
     changesPreview.data?.sources.find((source) => source.kind === "branch-range"),
+    changesScope,
   );
   const changesTotals = resolvedChangesTotals ?? { insertions: 0, deletions: 0 };
   const changesBreakdown = resolvedChangesTotals?.breakdown ?? null;
@@ -2085,6 +2091,11 @@ export default function ThreadGitActionsControl({
   const changesBaseRef = useDiffPanelStore((state) =>
     selectThreadBranchBaseRef(state, activeThreadRef),
   );
+  const changesScope = useDiffPanelStore((state) =>
+    selectThreadDiffPanelSelection(state.byThreadKey, activeThreadRef).kind === "unstaged"
+      ? "unstaged"
+      : "branch",
+  );
   const sourceControlScope = { environmentId: activeEnvironmentId, cwd: gitCwd };
   // The same subscription the control below holds, so this adds no read of its own.
   const { data: gitStatus } = useEnvironmentQuery(
@@ -2193,6 +2204,7 @@ export default function ThreadGitActionsControl({
       }}
       quietUntilWork={draftId !== undefined || activeServerThreadShell?.latestRun === null}
       changesBaseRef={changesBaseRef}
+      changesScope={changesScope}
     />
   );
 }

@@ -657,7 +657,18 @@ export type ChangesLineTotals = {
 export function resolveChangesTotals(
   status: VcsStatusResult | null | undefined,
   branchPreview?: ReviewDiffPreviewSource | null,
+  scope: "branch" | "unstaged" = "branch",
 ): ChangesLineTotals | null {
+  if (scope === "unstaged") {
+    if (!status) return null;
+    const tree = status.workingTree;
+    return {
+      insertions: tree.insertions,
+      deletions: tree.deletions,
+      baseRef: null,
+      breakdown: summarizeWorkingTree(tree.files),
+    };
+  }
   if (branchPreview?.files) {
     let insertions = 0;
     let deletions = 0;
@@ -685,15 +696,16 @@ export function resolveChangesTotals(
     insertions: selected.insertions,
     deletions: selected.deletions,
     baseRef: selected.baseRef,
-    breakdown:
-      selected === tree
-        ? summarizeChangedFiles(
-            tree.files.map((file) => ({
-              path: file.path,
-              additions: file.insertions,
-              deletions: file.deletions,
-            })),
-          )
-        : null,
+    breakdown: selected === tree ? summarizeWorkingTree(tree.files) : null,
   };
+}
+
+function summarizeWorkingTree(files: VcsStatusResult["workingTree"]["files"]) {
+  return summarizeChangedFiles(
+    files.map((file) => ({
+      path: file.path,
+      additions: file.insertions,
+      deletions: file.deletions,
+    })),
+  );
 }

@@ -948,6 +948,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const { isMobile, setOpenMobile } = useSidebar();
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const confirmThreadDelete = useClientSettings((s) => s.confirmThreadDelete);
+  const pinnedSectionHeadersEnabled = useClientSettings((s) => s.sidebarPinnedSectionHeaders);
   const confirmThreadArchive = useClientSettings((s) => s.confirmThreadArchive);
   const timestampFormat = useClientSettings((s) => s.timestampFormat);
   const showThreadShortcutHints = useClientSettings((s) => s.showThreadShortcutHints);
@@ -3681,6 +3682,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               marker="pinned-header"
                               label={gt("Pinned", { $context: "sidebar section" })}
                               visible={from !== null}
+                              persistent={pinnedSectionHeadersEnabled && pinnedThreads.length > 0}
                               isDropTarget={dragTargetSection === "pinned"}
                             />,
                           );
@@ -3692,6 +3694,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               marker="pinned-divider"
                               label={gt("Active", { $context: "sidebar section" })}
                               visible={from !== null}
+                              persistent={pinnedSectionHeadersEnabled && pinnedThreads.length > 0}
                               isDropTarget={dragTargetSection === "active"}
                             />,
                           );

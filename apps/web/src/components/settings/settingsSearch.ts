@@ -482,6 +482,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("image video path modal lightbox expanded file panel drawer")],
   },
   {
+    id: "pinned-section-headers",
+    title: msg("Pinned section headers"),
+    to: "/settings/appearance",
+    searchTerms: [msg("sidebar pinned active threads divider labels")],
+  },
+  {
     id: "project-grouping",
     title: msg("Project grouping"),
     to: "/settings/general",

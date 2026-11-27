@@ -28,6 +28,7 @@ Threads don't require a project. Pick **No project** (or press `mod+alt+n` on we
 - **Pin and reorder**: Pin a thread from its menu or drag threads between **Pinned**, **Active**, and **Settled** (or drag out of **Snoozed** to wake). On mobile, use **Arrange threads** or **Move up / Move down** in the thread menu. Custom order syncs across devices (requires an up-to-date server).
 - **Undo** (web/desktop): Unpinning, settling, snoozing, archiving, or discarding a draft shows a 5-second **Undo** toast (`mod+z`).
 - **Titles**: Choose **Regenerate title** from a thread's menu, or customize title style in **Settings → Threads → Text generation → Thread title instructions** (global or per-project).
+- **Shortcut hints** (web/desktop): On by default. Turn off **Settings → General → Thread shortcut hints** to hide the Command/Ctrl jump badges and the shortcut text in the New thread tooltip; the shortcuts keep working.
 
 ### Working section (beta)
 

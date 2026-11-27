@@ -475,6 +475,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("anchor scroll follow bottom prompt timeline")],
   },
   {
+    id: "media-link-previews",
+    title: msg("Open media links in preview"),
+    to: "/settings/appearance",
+    searchTerms: [msg("image video path modal lightbox expanded file panel drawer")],
+  },
+  {
     id: "project-grouping",
     title: msg("Project grouping"),
     to: "/settings/general",

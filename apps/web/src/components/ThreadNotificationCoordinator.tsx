@@ -25,11 +25,16 @@ import {
   ShieldQuestionIcon,
 } from "lucide-react";
 
+import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
+
 import { getClientSettings, subscribeClientSettings } from "../hooks/useSettings";
 import { isWindowsPlatform } from "../lib/utils";
 import { environmentSummaries } from "../state/presentation";
 import { environmentShell } from "../state/shell";
+import { environmentProjects } from "../state/projects";
 import { environmentThreadShells } from "../state/threads";
+import { isProjectHiddenBySidebarFilter } from "../sidebarProjectGrouping";
+import { useUiStateStore } from "../uiStateStore";
 import {
   hasDesktopNotifications,
   hasNotificationSound,
@@ -145,6 +150,17 @@ export function startThreadNotifications(
       registry
         .get(environmentThreadShells.hiddenThreadKeysAtom)
         .has(threadKey({ environmentId, threadId: thread.id }))
+    )
+      return;
+    const { sidebarProjectScopeMode, sidebarHiddenProjectKeys } = useUiStateStore.getState();
+    if (
+      sidebarProjectScopeMode === "hide" &&
+      isProjectHiddenBySidebarFilter({
+        projects: registry.get(environmentProjects.projectsAtom),
+        settings: selectProjectGroupingSettings(getClientSettings()),
+        hiddenKeys: sidebarHiddenProjectKeys,
+        projectRef: { environmentId, projectId: thread.projectId },
+      })
     )
       return;
     const { notificationMode: mode, inAppNotificationsEnabled } = getClientSettings();

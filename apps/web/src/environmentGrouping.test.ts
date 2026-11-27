@@ -10,6 +10,7 @@ import {
   buildSidebarProjectSnapshots,
   resolveSidebarProjectScopeKey,
   getSidebarProjectSettingsKey,
+  isProjectHiddenBySidebarFilter,
 } from "./sidebarProjectGrouping";
 import type { Project } from "./types";
 
@@ -340,5 +341,26 @@ describe("environment grouping", () => {
       preferredProjectRef: { environmentId: current.environmentId, projectId: current.id },
     });
     expect(entries.map((entry) => entry.group.displayName)).toEqual(["current", "pinned", "other"]);
+  });
+
+  it("hides every machine's copy of a hidden repository, and nothing once every project is hidden", () => {
+    const local = makeProject({ repositoryIdentity });
+    const remote = makeProject({ environmentId: remoteEnvironmentId, repositoryIdentity });
+    const other = makeProject({ id: ProjectId.make("other"), workspaceRoot: "/tmp/other" });
+    const projects = [local, remote, other];
+    const sharedKey = deriveLogicalProjectKeyFromSettings(local, defaultGroupingSettings);
+    const otherKey = deriveLogicalProjectKeyFromSettings(other, defaultGroupingSettings);
+    const hidden = (hiddenKeys: string[], project: Project) =>
+      isProjectHiddenBySidebarFilter({
+        projects,
+        settings: defaultGroupingSettings,
+        hiddenKeys,
+        projectRef: { environmentId: project.environmentId, projectId: project.id },
+      });
+
+    expect(hidden([sharedKey], local)).toBe(true);
+    expect(hidden([sharedKey], remote)).toBe(true);
+    expect(hidden([sharedKey], other)).toBe(false);
+    expect(hidden([sharedKey, otherKey], local)).toBe(false);
   });
 });

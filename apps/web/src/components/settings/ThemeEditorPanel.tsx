@@ -110,6 +110,12 @@ const THEME_EDITOR_ROLE_GROUPS: ReadonlyArray<{
         ],
       },
       {
+        id: "placeholder",
+        label: msg("Placeholder"),
+        role: "placeholder2",
+        roles: ["placeholder2"],
+      },
+      {
         id: "border",
         label: msg("Border"),
         role: "border",

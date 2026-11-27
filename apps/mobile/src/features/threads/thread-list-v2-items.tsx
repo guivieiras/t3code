@@ -21,6 +21,7 @@ import type {
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
 import type { EnvironmentThreadSearchMatch } from "@t3tools/client-runtime/state/thread-search";
+import { presentUnawaitedBackgroundWork } from "@t3tools/client-runtime/state/thread-execution";
 import {
   formatWorkingDurationLabel,
   resolveThreadWorkingStartedAt,
@@ -148,6 +149,20 @@ const STATUS_LABEL_BY_STATUS: Partial<Record<ThreadListV2Status, StatusLabel>> =
     iconTintClassName: "accent-warning-foreground",
   },
 };
+// Commands the agent left running without waiting on them; the row's status stays as is.
+function BackgroundWorkIcon({ selected }: { readonly selected: boolean }) {
+  return (
+    <SymbolView
+      name="terminal"
+      size={12}
+      tintColorClassName={
+        selected ? selectedThreadRowColors.iconTintClassName : "accent-adaptive-sky-600-400"
+      }
+      type="monochrome"
+    />
+  );
+}
+
 const DONE_STATUS_LABEL: StatusLabel = {
   label: msg("Done", { $context: "thread status, turn finished" }),
   icon: "checkmark.circle",
@@ -898,6 +913,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     (threads) => threads.has(thread.id),
   );
   const isRegeneratingTitle = thread.titleRegeneration != null;
+  const backgroundWorkLabel = presentUnawaitedBackgroundWork(thread.pendingBackgroundTasks, m);
   // List items keep marked text so they stay the same objects across a language switch.
   const timeLabel = pendingSync ? gt("Waiting to sync") : props.timeLabel && m(props.timeLabel);
   const snoozeWakeLabelText =
@@ -918,6 +934,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       snoozeWakeLabel: snoozedRow && !pendingSync ? snoozeWakeLabelText : undefined,
       providerNameLabel,
       hasQueuedMessages: props.hasQueuedMessages === true,
+      backgroundWorkLabel,
       regeneratingTitle: isRegeneratingTitle,
     },
     m,
@@ -1424,6 +1441,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
         </Text>
         <View className="flex-row items-center gap-1.5" style={{ minHeight: titleLineHeight }}>
           {props.hasQueuedMessages ? <QueuedMessageIcon selected={selected} /> : null}
+          {backgroundWorkLabel ? <BackgroundWorkIcon selected={selected} /> : null}
           {pinnedRow ? (
             <SymbolView
               name="pin"
@@ -1755,6 +1773,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
             ) : null}
           </View>
           {props.hasQueuedMessages ? <QueuedMessageIcon selected={selected} /> : null}
+          {backgroundWorkLabel ? <BackgroundWorkIcon selected={selected} /> : null}
           <Text
             className={cn(
               "font-mono text-sm tabular-nums",

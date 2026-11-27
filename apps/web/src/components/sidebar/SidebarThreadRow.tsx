@@ -22,6 +22,7 @@ import {
   resolveSettledThreadTimestamp,
   resolveThreadActivityTimestamp,
 } from "@t3tools/client-runtime/state/thread-sort";
+import { presentUnawaitedBackgroundWork } from "@t3tools/client-runtime/state/thread-execution";
 import { type EnvironmentThreadSearchMatch } from "@t3tools/client-runtime/state/thread-search";
 import {
   formatWorkingDurationLabel,
@@ -55,6 +56,7 @@ import {
   PinOffIcon,
   ShieldQuestionIcon,
   SquarePenIcon,
+  SquareTerminalIcon,
   TerminalIcon,
   Undo2Icon,
   UserRoundIcon,
@@ -111,6 +113,8 @@ import {
 } from "../Sidebar.logic";
 import { resolveLocalCheckoutBranchMismatch } from "../BranchToolbar.logic";
 import {
+  BACKGROUND_WORK_STATUS_COLOR_CLASS,
+  ThreadBackgroundWorkIndicator,
   LINKED_ITEMS_PREVIEW_LIMIT,
   LinkedItemsOverflow,
   ThreadLinkBadge,
@@ -330,6 +334,7 @@ function SidebarThreadTooltip({
   const supportsMultiplePullRequests = useSupportsMultiplePullRequests(thread.environmentId);
   const gt = useGT();
   const m = useMessages();
+  const backgroundWorkLabel = presentUnawaitedBackgroundWork(thread.pendingBackgroundTasks, m);
   return (
     <>
       <ThreadHoverCard
@@ -419,6 +424,15 @@ function SidebarThreadTooltip({
             <div className="min-w-0 truncate text-foreground/75">
               {terminalProcessLabel(terminalProcessCount, m)}
             </div>
+          </div>
+        ) : null}
+        {backgroundWorkLabel ? (
+          <div className="flex min-w-0 items-center gap-2">
+            <SquareTerminalIcon
+              aria-hidden
+              className={cn("size-3 shrink-0", BACKGROUND_WORK_STATUS_COLOR_CLASS)}
+            />
+            <div className="min-w-0 truncate text-foreground/75">{backgroundWorkLabel}</div>
           </div>
         ) : null}
         {thread.runtime?.lastError ? (
@@ -1233,12 +1247,19 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       />
     </ThreadLinkBadge>
   ) : null;
+  const backgroundWorkLabel = presentUnawaitedBackgroundWork(
+    thread.pendingBackgroundTasks,
+    messages,
+  );
   const terminalStatusIcon = (
-    <ThreadTerminalStatusButton
-      threadRef={threadRef}
-      terminalIds={runningTerminalIds}
-      onThreadActivate={onThreadActivate}
-    />
+    <>
+      <ThreadBackgroundWorkIndicator label={backgroundWorkLabel} />
+      <ThreadTerminalStatusButton
+        threadRef={threadRef}
+        terminalIds={runningTerminalIds}
+        onThreadActivate={onThreadActivate}
+      />
+    </>
   );
   const draftIndicator = hasUnsentDraft ? (
     <SharedTooltipTrigger
@@ -1306,7 +1327,8 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     prBadge === null &&
     issueBadge === null &&
     diff === null &&
-    runningTerminalIds.length === 0;
+    runningTerminalIds.length === 0 &&
+    backgroundWorkLabel === null;
   const metaLine = metaLineEmpty ? null : (
     <div
       className={cn(

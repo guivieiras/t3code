@@ -29,7 +29,7 @@ import {
 } from "./home-route-visibility";
 import {
   buildHomeProjectScopes,
-  resolveHomeProjectFilterScope,
+  resolveHomeProjectFilter,
   sortHomeProjectScopes,
 } from "./homeThreadList";
 import { usePendingTaskListActions } from "./usePendingTaskListActions";
@@ -117,7 +117,8 @@ export function HomeRouteScreen() {
   const {
     options: listOptions,
     setSelectedEnvironmentId,
-    setSelectedProjectKey,
+    setProjectFilterMode,
+    setProjectFilterKeys,
   } = useHomeListOptions(availableEnvironmentIds);
   const selectedEnvironmentId = listOptions.selectedEnvironmentId;
   const projectScopes = useMemo(
@@ -147,8 +148,11 @@ export function HomeRouteScreen() {
       })),
     [projectScopes, threads],
   );
-  const selectedProjectKey =
-    resolveHomeProjectFilterScope(projectScopes, projects, listOptions)?.key ?? null;
+  const projectFilter = {
+    filter: resolveHomeProjectFilter(projectScopes, projects, listOptions),
+    onModeChange: setProjectFilterMode,
+    onKeysChange: setProjectFilterKeys,
+  };
 
   if (layout.usesSplitView && !nativePrimaryColumn) {
     return (
@@ -173,15 +177,14 @@ export function HomeRouteScreen() {
             accessibilityLabel: gt("Search threads"),
           }}
           filter={{
-            customized: selectedEnvironmentId !== null || selectedProjectKey !== null,
+            customized: selectedEnvironmentId !== null || projectFilter.filter.chosen.length > 0,
             items: buildHomeListFilterMenuItems(
               {
                 environments,
                 projects: projectFilterOptions,
                 selectedEnvironmentId,
-                selectedProjectKey,
                 onEnvironmentChange: setSelectedEnvironmentId,
-                onProjectChange: setSelectedProjectKey,
+                projectFilter,
               },
               m,
             ),
@@ -205,7 +208,6 @@ export function HomeRouteScreen() {
           onRenameThread={renameThread}
           onRegenerateThreadTitle={regenerateThreadTitle}
           onEnvironmentChange={setSelectedEnvironmentId}
-          onProjectChange={setSelectedProjectKey}
           onOpenSettings={() => selectTab("settings")}
           onSearchQueryChange={setSearchQuery}
           onSelectThread={handleSelectThread}
@@ -230,7 +232,7 @@ export function HomeRouteScreen() {
           savedConnectionsById={savedConnectionsById}
           searchQuery={searchQuery}
           selectedEnvironmentId={selectedEnvironmentId}
-          selectedProjectKey={selectedProjectKey}
+          projectFilter={projectFilter}
           threads={threads}
           visible={visible}
         />

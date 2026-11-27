@@ -1,5 +1,6 @@
 import type { EnvironmentId, SidebarProjectGroupingMode } from "@t3tools/contracts";
 import { DEFAULT_SIDEBAR_PROJECT_SORT_ORDER } from "@t3tools/contracts";
+import type { ProjectFilterMode } from "@t3tools/client-runtime/state/project-grouping";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { Atom } from "effect/reactivity";
 import { createContext, createElement, useContext, useState, type PropsWithChildren } from "react";
@@ -11,7 +12,10 @@ import type { HomeProjectSortOrder } from "./homeThreadList";
 
 export interface HomeListOptions {
   readonly selectedEnvironmentId: EnvironmentId | null;
-  readonly selectedProjectKey: string | null;
+  /** Picks which key list applies; each mode keeps its own. */
+  readonly projectFilterMode: ProjectFilterMode;
+  readonly shownProjectKeys: ReadonlyArray<string>;
+  readonly hiddenProjectKeys: ReadonlyArray<string>;
   readonly projectSortOrder: HomeProjectSortOrder;
 }
 
@@ -19,10 +23,12 @@ export interface ResolvedHomeListOptions extends HomeListOptions {
   readonly projectGroupingMode: SidebarProjectGroupingMode;
 }
 
-function defaultHomeListOptions(filters?: ThreadListFilters): HomeListOptions {
+export function defaultHomeListOptions(filters?: ThreadListFilters): HomeListOptions {
   return {
     selectedEnvironmentId: filters?.environmentId ?? null,
-    selectedProjectKey: filters?.projectKey ?? null,
+    projectFilterMode: filters?.projectFilterMode ?? "show",
+    shownProjectKeys: filters?.projectKeys ?? (filters?.projectKey ? [filters.projectKey] : []),
+    hiddenProjectKeys: filters?.hiddenProjectKeys ?? [],
     projectSortOrder:
       DEFAULT_SIDEBAR_PROJECT_SORT_ORDER === "manual"
         ? "updated_at"
@@ -58,12 +64,20 @@ export function HomeListOptionsProvider({
     registry.set(optionsAtom, next);
     if (
       next.selectedEnvironmentId !== current.selectedEnvironmentId ||
-      next.selectedProjectKey !== current.selectedProjectKey
+      next.projectFilterMode !== current.projectFilterMode ||
+      next.shownProjectKeys !== current.shownProjectKeys ||
+      next.hiddenProjectKeys !== current.hiddenProjectKeys
     ) {
       void savePreferences({
         threadListFilters: {
           environmentId: next.selectedEnvironmentId,
-          projectKey: next.selectedProjectKey,
+          projectKey:
+            next.projectFilterMode === "show" && next.shownProjectKeys.length === 1
+              ? next.shownProjectKeys[0]!
+              : null,
+          projectKeys: next.shownProjectKeys,
+          projectFilterMode: next.projectFilterMode,
+          hiddenProjectKeys: next.hiddenProjectKeys,
         },
       });
     }
@@ -96,8 +110,14 @@ export function useHomeListOptions(availableEnvironmentIds: ReadonlySet<Environm
   const setSelectedEnvironmentId = (value: EnvironmentId | null) => {
     updateOptions({ selectedEnvironmentId: value });
   };
-  const setSelectedProjectKey = (value: string | null) => {
-    updateOptions({ selectedProjectKey: value });
+  const projectKeysField =
+    options.projectFilterMode === "hide" ? "hiddenProjectKeys" : "shownProjectKeys";
+  const setProjectFilterMode = (mode: ProjectFilterMode) => {
+    updateOptions({ projectFilterMode: mode });
+  };
+  /** Replaces the active mode's projects. */
+  const setProjectFilterKeys = (keys: ReadonlyArray<string>) => {
+    updateOptions({ [projectKeysField]: keys });
   };
   const setProjectSortOrder = (value: HomeProjectSortOrder) => {
     updateOptions({ projectSortOrder: value });
@@ -105,7 +125,8 @@ export function useHomeListOptions(availableEnvironmentIds: ReadonlySet<Environm
   return {
     options: resolvedOptions,
     setSelectedEnvironmentId,
-    setSelectedProjectKey,
+    setProjectFilterMode,
+    setProjectFilterKeys,
     setProjectSortOrder,
   } as const;
 }

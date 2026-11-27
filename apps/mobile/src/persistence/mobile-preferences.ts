@@ -71,7 +71,11 @@ const isIssueSavedView = Schema.is(IssueSavedView);
 
 const ThreadListFilters = Schema.Struct({
   environmentId: Schema.NullOr(EnvironmentId),
+  /** The one shown project, for clients that read only this field. */
   projectKey: Schema.NullOr(Schema.String),
+  projectKeys: Schema.optionalKey(Schema.Array(Schema.String)),
+  projectFilterMode: Schema.optionalKey(Schema.Literals(["show", "hide"])),
+  hiddenProjectKeys: Schema.optionalKey(Schema.Array(Schema.String)),
 });
 export type ThreadListFilters = typeof ThreadListFilters.Type;
 

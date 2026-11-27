@@ -307,6 +307,29 @@ export function pickableProjectGroups<
   return [...open.filter((group) => group.pinned), ...open.filter((group) => !group.pinned)];
 }
 
+/** "show" lists only the chosen projects; "hide" lists every project but the chosen ones. */
+export type ProjectFilterMode = "show" | "hide";
+
+/**
+ * The groups a project filter lists, or `[]` when it lists every group. Hiding keeps
+ * archived groups, last, and hiding every open group lists them all again.
+ */
+export function resolveProjectFilterGroups<
+  TGroup extends { readonly pinned: boolean; readonly archived: boolean },
+>(input: {
+  readonly groups: ReadonlyArray<TGroup>;
+  readonly mode: ProjectFilterMode;
+  readonly keys: ReadonlyArray<string>;
+  readonly keyOf: (group: TGroup) => string;
+}): TGroup[] {
+  const chosen = new Set(input.keys);
+  const pickable = pickableProjectGroups(input.groups);
+  if (input.mode === "show") return pickable.filter((group) => chosen.has(input.keyOf(group)));
+  const shown = pickable.filter((group) => !chosen.has(input.keyOf(group)));
+  if (shown.length === 0 || shown.length === pickable.length) return [];
+  return [...shown, ...input.groups.filter((group) => group.archived)];
+}
+
 export function isPickableProjectMember(member: Pick<EnvironmentProject, "archivedAt">): boolean {
   return member.archivedAt == null;
 }

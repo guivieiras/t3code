@@ -5,7 +5,7 @@ import type {
 import { EnvironmentId, ProjectId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { buildHomeProjectScopes, findHomeProjectScope } from "./homeThreadList";
+import { buildHomeProjectScopes, resolveHomeProjectFilter } from "./homeThreadList";
 import { makeThreadShellFixture } from "../../test-fixtures";
 import { buildThreadListV2Items } from "../threads/threadListV2";
 
@@ -217,9 +217,23 @@ describe("home project scopes", () => {
     expect(scopes.map((scope) => scope.title)).toEqual(["Colliding", "Target"]);
     expect(targetScope?.key).toBe("environment-local:/workspaces/target");
 
-    expect(findHomeProjectScope(scopes, "environment-local:/workspaces/target")).toBe(targetScope);
-    expect(findHomeProjectScope(scopes, "environment-local:project-target")).toBe(targetScope);
-    expect(findHomeProjectScope(scopes, "environment-local:missing")).toBeNull();
-    expect(findHomeProjectScope(scopes, null)).toBeNull();
+    const filter = (projectFilterMode: "show" | "hide", keys: string[]) =>
+      resolveHomeProjectFilter(scopes, [collidingProject, targetProject], {
+        projectFilterMode,
+        shownProjectKeys: projectFilterMode === "show" ? keys : [],
+        hiddenProjectKeys: projectFilterMode === "hide" ? keys : [],
+        projectGroupingMode: "separate",
+      });
+    const shown = filter("show", ["environment-local:/workspaces/target"]);
+    expect(shown.chosen).toEqual([targetScope]);
+    expect(shown.projectRefs).toEqual(targetScope?.projectRefs);
+    const hidden = filter("hide", ["environment-local:/workspaces/target"]);
+    expect(hidden.chosen).toEqual([targetScope]);
+    expect(hidden.projectRefs?.map((ref) => ref.projectId)).toEqual([collidingProject.id]);
+    expect(hidden.key).not.toBe(shown.key);
+    expect(filter("show", ["environment-local:missing"])).toMatchObject({
+      chosen: [],
+      projectRefs: null,
+    });
   });
 });

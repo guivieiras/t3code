@@ -1,3 +1,4 @@
+import type { ProjectFilterMode } from "@t3tools/client-runtime/state/project-grouping";
 import type { EnvironmentId } from "@t3tools/contracts";
 import * as Arr from "effect/Array";
 import * as Order from "effect/Order";
@@ -7,6 +8,7 @@ import { msg } from "gt-react-native";
 import type { AppBarMenuItem } from "../../components/ui/AppBar.types";
 import { m, type MessageResolver } from "../../i18n/messages";
 import type { WorkspaceEnvironment } from "../../state/workspaceModel";
+import type { HomeProjectFilter } from "./homeThreadList";
 
 export interface HomeListFilterMenuEnvironment {
   readonly environmentId: EnvironmentId;
@@ -31,14 +33,88 @@ export interface HomeListFilterMenuProject {
   readonly label: string;
 }
 
+export interface HomeProjectFilterControls {
+  readonly filter: HomeProjectFilter;
+  readonly onModeChange: (mode: ProjectFilterMode) => void;
+  readonly onKeysChange: (keys: ReadonlyArray<string>) => void;
+}
+
+/** A project row toggles it in the active mode; the mode keeps its own projects. */
+export function buildHomeProjectFilterMenuItems(
+  projects: ReadonlyArray<HomeListFilterMenuProject>,
+  controls: HomeProjectFilterControls,
+  resolve: MessageResolver = m,
+): AppBarMenuItem[] {
+  const { mode } = controls.filter;
+  const chosenKeys = controls.filter.chosen.map((scope) => scope.key);
+  return [
+    {
+      id: "project:all",
+      title: resolve(msg("All projects")),
+      subtitle: resolve(msg("Show threads from every project")),
+      selected: chosenKeys.length === 0,
+      onPress: () => controls.onKeysChange([]),
+    },
+    {
+      id: "project-mode",
+      title: resolve(msg("Filter mode", { $context: "project filter menu heading" })),
+      inline: true,
+      items: [
+        {
+          id: "project-mode:show",
+          title: resolve(msg("Show selected only")),
+          selected: mode === "show",
+          onPress: () => controls.onModeChange("show"),
+        },
+        {
+          id: "project-mode:hide",
+          title: resolve(msg("Hide selected")),
+          selected: mode === "hide",
+          onPress: () => controls.onModeChange("hide"),
+        },
+      ],
+    },
+    {
+      id: "project-list",
+      title: resolve(msg("Projects", { $context: "project filter menu heading" })),
+      inline: true,
+      items: projects.map((project) => ({
+        id: `project:${project.key}`,
+        title: project.label,
+        selected: chosenKeys.includes(project.key),
+        onPress: () =>
+          controls.onKeysChange(
+            chosenKeys.includes(project.key)
+              ? chosenKeys.filter((key) => key !== project.key)
+              : [...chosenKeys, project.key],
+          ),
+      })),
+    },
+  ];
+}
+
+export function homeProjectFilterLabel(
+  filter: HomeProjectFilter,
+  resolve: MessageResolver = m,
+): string {
+  const [first, ...rest] = filter.chosen;
+  if (!first) return resolve(msg("All projects"));
+  const count = filter.chosen.length;
+  if (filter.mode === "hide") {
+    return rest.length === 0
+      ? resolve(msg("Hiding {project}", { project: first.title }))
+      : resolve(msg("Hiding {count} projects", { count }));
+  }
+  return rest.length === 0 ? first.title : resolve(msg("{count} projects", { count }));
+}
+
 export function buildHomeListFilterMenuItems(
   props: {
     readonly environments: ReadonlyArray<HomeListFilterMenuEnvironment>;
     readonly projects: ReadonlyArray<HomeListFilterMenuProject>;
     readonly selectedEnvironmentId: EnvironmentId | null;
-    readonly selectedProjectKey: string | null;
     readonly onEnvironmentChange: (environmentId: EnvironmentId | null) => void;
-    readonly onProjectChange: (projectKey: string | null) => void;
+    readonly projectFilter: HomeProjectFilterControls;
   },
   resolve: MessageResolver = m,
 ): AppBarMenuItem[] {
@@ -68,21 +144,7 @@ export function buildHomeListFilterMenuItems(
     items.push({
       id: "project",
       title: resolve(msg("Project", { $context: "filter menu heading" })),
-      items: [
-        {
-          id: "project:all",
-          title: resolve(msg("All projects")),
-          subtitle: resolve(msg("Show threads from every project")),
-          selected: props.selectedProjectKey === null,
-          onPress: () => props.onProjectChange(null),
-        },
-        ...props.projects.map((project) => ({
-          id: `project:${project.key}`,
-          title: project.label,
-          selected: props.selectedProjectKey === project.key,
-          onPress: () => props.onProjectChange(project.key),
-        })),
-      ],
+      items: buildHomeProjectFilterMenuItems(props.projects, props.projectFilter, resolve),
     });
   }
 

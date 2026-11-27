@@ -2490,19 +2490,23 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       );
     },
   });
-  const handleSubmitMessage = (event: React.MouseEvent<HTMLButtonElement>) => {
+  const handleSubmitMessage = (
+    event: React.MouseEvent<HTMLElement>,
+    dispatchMode?: ComposerDispatchMode,
+  ) => {
     event.preventDefault();
     const running = phase === "running" || phase === "connecting";
     const alternateModifier = event.metaKey || event.ctrlKey;
     submitComposer(
       event,
-      resolveComposerDispatchMode({
-        running,
-        alternateModifier,
-        activeTurnDefault: followUpBehavior,
-        canSteer,
-      }),
-      running && alternateModifier ? "alternate" : undefined,
+      dispatchMode ??
+        resolveComposerDispatchMode({
+          running,
+          alternateModifier,
+          activeTurnDefault: followUpBehavior,
+          canSteer,
+        }),
+      dispatchMode === undefined && running && alternateModifier ? "alternate" : undefined,
     );
   };
   const handleSubmitMessageStable = useStableCallback(handleSubmitMessage);

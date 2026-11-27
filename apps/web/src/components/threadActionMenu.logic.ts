@@ -173,15 +173,14 @@ export function buildThreadActionMenuItems(
     ...(state.canFind
       ? [{ id: "find" as const, label: resolve(msg("Find in thread")), icon: "text-search" }]
       : []),
-    ...(state.branch
-      ? [
-          {
-            id: "new-thread-on-branch" as const,
-            label: resolve(msg("New thread on {branch}", { branch: state.branch })),
-            icon: "message-square-plus",
-          },
-        ]
-      : []),
+    // Threads without a branch (non-Git projects) still offer a plain new thread.
+    {
+      id: "new-thread-on-branch" as const,
+      label: state.branch
+        ? resolve(msg("New thread on {branch}", { branch: state.branch }))
+        : resolve(msg("New thread")),
+      icon: "message-square-plus",
+    },
     ...(state.supports.pinning
       ? [
           state.isPinned

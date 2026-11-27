@@ -135,6 +135,7 @@ Type `/` for commands or `$` for skills from the selected environment and provid
 - `/clear` starts a fresh provider session in the same thread (earlier messages and diffs stay visible above a **New session** divider).
 - After adding or changing skills, plugins, or MCP servers, run **Restart agent session** from the command palette so your next message picks up the new config.
 - Turn on **Settings → Appearance → Thread details → Context window** to view reported context usage. On mobile, a ring beside the model control fills as context is used; tap it for details and **Compact context**. For automatic idle compaction on Claude, see [compact long conversations](./providers-claude.md#compact-long-conversations).
+- The thread details card also shows **Tokens**: what the thread's finished turns used, as reported by Codex and Claude. Expand it for input, cache, and output tokens. Turn it off under **Settings → Appearance → Thread details → Token usage**. On mobile, the totals are in the context window details.
 
 ## Goals
 

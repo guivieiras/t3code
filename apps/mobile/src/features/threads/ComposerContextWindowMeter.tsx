@@ -5,11 +5,12 @@ import {
   latestProviderTurnTokenUsage,
 } from "@t3tools/client-runtime/state/context-window";
 import {
+  threadTokenUsageCost,
   threadTokenUsageRows,
   threadTokenUsageTotal,
 } from "@t3tools/client-runtime/state/thread-token-usage";
 import type { ScopedThreadRef } from "@t3tools/contracts";
-import { formatTokens } from "@t3tools/shared/usageFormat";
+import { formatTokens, formatUsd } from "@t3tools/shared/usageFormat";
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
 import { msg, T, useGT, useLocale, useMessages } from "gt-react-native";
@@ -145,6 +146,7 @@ function DetailRow(props: {
 function ThreadTokenTotals(props: { readonly threadRef: ScopedThreadRef }) {
   const gt = useGT();
   const resolve = useMessages();
+  const locale = useLocale();
   const result = useAtomValue(
     orchestrationEnvironment.threadTokenUsage({
       environmentId: props.threadRef.environmentId,
@@ -153,15 +155,22 @@ function ThreadTokenTotals(props: { readonly threadRef: ScopedThreadRef }) {
   );
   const usage = AsyncResult.getOrElse(result, () => null);
   if (usage === null || threadTokenUsageTotal(usage) === 0) return null;
+  const withCost = (tokens: number, costUsd: number | null) =>
+    costUsd === null
+      ? formatTokens(tokens)
+      : `${formatTokens(tokens)} · ${formatUsd(costUsd, locale)}`;
   return (
     <View className="gap-1.5">
-      <DetailRow label={gt("Thread tokens")} value={formatTokens(threadTokenUsageTotal(usage))} />
+      <DetailRow
+        label={gt("Thread tokens")}
+        value={withCost(threadTokenUsageTotal(usage), threadTokenUsageCost(usage))}
+      />
       {threadTokenUsageRows(usage, resolve).map((row) => (
         <DetailRow
           key={row.id}
           label={row.subsetLabel ?? row.label}
           inset
-          value={formatTokens(row.tokens)}
+          value={withCost(row.tokens, row.costUsd)}
         />
       ))}
     </View>

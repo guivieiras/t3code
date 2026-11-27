@@ -13108,5 +13108,8 @@
   "95435f0b59cb2193": "Ljudförhandsvisning",
   "4a12506938295127": "Ange {field} först.",
   "5807c08e225c6b3d": "Ladda ned",
-  "0d50b5bfe7151ece": "Det gick inte att ladda ned filen"
+  "0d50b5bfe7151ece": "Det gick inte att ladda ned filen",
+  "a757b21b8f0b7dc1": "Uppskattning till API-priser",
+  "0fea97ec603992d4": "{tokens} token utan pris",
+  "28706eef862c32ad": "Token: {tokens} använda, cirka {cost}"
 }

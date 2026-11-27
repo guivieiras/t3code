@@ -1,10 +1,11 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
+  threadTokenUsageCost,
   threadTokenUsageRows,
   threadTokenUsageTotal,
 } from "@t3tools/client-runtime/state/thread-token-usage";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { formatCount } from "@t3tools/shared/usageFormat";
+import { formatCount, formatUsd } from "@t3tools/shared/usageFormat";
 import { AsyncResult } from "effect/reactivity";
 import { T, useGT, useLocale, useMessages } from "gt-react";
 import { ChevronDownIcon } from "lucide-react";
@@ -14,7 +15,7 @@ import { orchestrationEnvironment } from "../../state/orchestration";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 
-/** Tokens the thread's finished turns used, expandable into one row per token type. */
+/** Tokens and estimated cost of the thread's finished turns, expandable into one row per token type. */
 export function ThreadDetailsTokens({
   environmentId,
   threadId,
@@ -32,11 +33,17 @@ export function ThreadDetailsTokens({
   const usage = AsyncResult.getOrElse(result, () => null);
   const total = usage === null ? 0 : threadTokenUsageTotal(usage);
   if (usage === null || total === 0) return null;
+  const cost = threadTokenUsageCost(usage);
+  const unpriced = usage.unpricedTokens ?? 0;
   const notes = [
     gt("{count, plural, one {{turns} turn} other {{turns} turns}}", {
       count: usage.turns,
       turns: formatCount(usage.turns, locale),
     }),
+    ...(cost === null ? [] : [gt("API price estimate")]),
+    ...(unpriced > 0
+      ? [gt("{tokens} tokens unpriced", { tokens: formatContextWindowTokens(unpriced) })]
+      : []),
     ...(usage.partial ? [gt("some turns reported partial usage")] : []),
   ];
 
@@ -48,7 +55,14 @@ export function ThreadDetailsTokens({
     >
       <Collapsible>
         <CollapsibleTrigger
-          aria-label={gt("Tokens: {tokens} used", { tokens: formatCount(total, locale) })}
+          aria-label={
+            cost === null
+              ? gt("Tokens: {tokens} used", { tokens: formatCount(total, locale) })
+              : gt("Tokens: {tokens} used, about {cost}", {
+                  tokens: formatCount(total, locale),
+                  cost: formatUsd(cost, locale),
+                })
+          }
           className="group/tokens flex h-6 w-full items-center justify-between gap-3 rounded-lg px-2.5 text-xs outline-none hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-panel-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:data-panel-open:bg-white/[0.08]"
         >
           <span className="text-muted-foreground">
@@ -56,6 +70,9 @@ export function ThreadDetailsTokens({
           </span>
           <span className="flex items-center gap-1 font-medium text-foreground/80 tabular-nums">
             {formatContextWindowTokens(total)}
+            {cost === null ? null : (
+              <span className="text-muted-foreground">· {formatUsd(cost, locale)}</span>
+            )}
             <ChevronDownIcon
               aria-hidden
               className="size-3 text-muted-foreground transition-transform group-data-panel-open/tokens:rotate-180 motion-reduce:transition-none"
@@ -65,11 +82,18 @@ export function ThreadDetailsTokens({
         <CollapsiblePanel>
           <dl className="text-xs text-muted-foreground">
             {threadTokenUsageRows(usage, resolve).map((row) => (
-              <div key={row.id} className="flex h-6 items-center justify-between gap-3 ps-5 pe-9">
-                <dt className={row.subsetLabel === undefined ? undefined : "ps-2.5"}>
-                  {row.subsetLabel ?? row.label}
+              <div
+                key={row.id}
+                className="grid h-6 grid-cols-[1fr_auto_4rem] items-center gap-3 ps-5 pe-6.5"
+              >
+                {/* Indented: reasoning is part of output, so it has no cost of its own. */}
+                <dt className={row.subsetLabel === undefined ? "truncate" : "truncate ps-2.5"}>
+                  {row.label}
                 </dt>
                 <dd className="tabular-nums">{formatContextWindowTokens(row.tokens)}</dd>
+                <dd className="text-end tabular-nums">
+                  {row.costUsd === null ? null : formatUsd(row.costUsd, locale)}
+                </dd>
               </div>
             ))}
           </dl>

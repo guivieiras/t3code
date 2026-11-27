@@ -97,6 +97,7 @@ Open **Settings → Providers** (web or desktop), select the environment, and en
 - **Binary path**: If a CLI isn't on the server's `PATH` (common with version managers), set **Binary path** in the provider's settings.
 - **Updates**: Click **Update now** on outdated provider cards (supports Homebrew, mise `latest`, npm/pnpm/Yarn/Bun/Volta/Vite+, or the CLI's own updater; update Nix, Chocolatey, or pinned mise installs manually).
 - **Multiple instances**: Add extra provider instances for separate accounts, API keys, or custom endpoints (mark secret env vars as sensitive).
+- **Instance icons**: Give instances a display name, icon, and accent color to tell them apart in the model picker and sidebar. Instances that share an icon also show their initials. Models from a recognized publisher (such as `anthropic/claude-sonnet-4` or `gpt-5.4`) show that publisher's icon; other models use the instance icon.
 
 ### Provider check timeouts
 

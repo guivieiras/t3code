@@ -670,6 +670,10 @@
     "./pull-request-references": {
       "types": "./src/pullRequestReferences.ts",
       "default": "./src/pullRequestReferences.ts"
+    },
+    "./model-brand-icons": {
+      "types": "./src/modelBrandIcons.ts",
+      "default": "./src/modelBrandIcons.ts"
     }
   },
   "scripts": {

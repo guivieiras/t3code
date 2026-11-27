@@ -152,6 +152,7 @@ const attemptedMigrationGenerations = new Map<EnvironmentId, number>();
 function ProviderHeader(props: {
   readonly driver: string | undefined;
   readonly iconUrl: string | undefined;
+  readonly iconKey: string | undefined;
   readonly label: string;
   /** A backend inside a provider's section, such as one of fx's: no icon. */
   readonly nested?: boolean;
@@ -166,7 +167,12 @@ function ProviderHeader(props: {
   const content = (
     <>
       {props.nested ? null : (
-        <ProviderIcon iconUrl={props.iconUrl} provider={props.driver} size={15} />
+        <ProviderIcon
+          iconUrl={props.iconUrl}
+          iconKey={props.iconKey}
+          provider={props.driver}
+          size={15}
+        />
       )}
       {props.detail ? (
         <View className="min-w-0 flex-1 py-1">
@@ -725,6 +731,7 @@ type ThreadSettingsProviderCatalog = {
   readonly key: string;
   readonly driver: string | undefined;
   readonly iconUrl: string | undefined;
+  readonly iconKey: string | undefined;
   readonly label: string;
   readonly collapsible: boolean;
   readonly collapsed: boolean;
@@ -808,6 +815,7 @@ function ThreadSettingsProviderListHeader(props: {
       collapsed={props.provider.collapsed}
       driver={props.provider.driver}
       iconUrl={props.provider.iconUrl}
+      iconKey={props.provider.iconKey}
       label={props.provider.label}
       modelCount={props.provider.modelCount}
       onToggle={onToggle}
@@ -829,6 +837,7 @@ function ThreadSettingsSubProviderListHeader(props: {
       detail={props.item.detail}
       driver={undefined}
       iconUrl={undefined}
+      iconKey={undefined}
       label={props.item.label}
       modelCount={props.item.modelCount}
       onToggle={onToggle}
@@ -944,6 +953,7 @@ function buildThreadSettingsCatalogItems(
       key: group.providerKey,
       driver,
       iconUrl: group.models[0]?.providerIconUrl,
+      iconKey: group.models[0]?.providerIconKey,
       label: group.providerLabel,
       collapsible,
       collapsed,

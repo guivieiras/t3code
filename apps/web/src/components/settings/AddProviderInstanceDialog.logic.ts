@@ -24,12 +24,14 @@ export const LOCAL_ACP_WIZARD_STEPS = [PROVIDER_STEP, IDENTITY_STEP_LABEL] as co
 
 export interface ProviderIdentityDraft {
   readonly label: string;
+  readonly iconKey: string;
   readonly accentColor: string;
   readonly instanceIdOverride: string | null;
 }
 
 const EMPTY_PROVIDER_IDENTITY_DRAFT: ProviderIdentityDraft = {
   label: "",
+  iconKey: "",
   accentColor: "",
   instanceIdOverride: null,
 };

@@ -5733,5 +5733,18 @@
   "99451a5d2d40440f": "Withdrawn by {by}.",
   "3ee30a50b70fffab": "Withdrawn by {by}: {reason}",
   "201490988858b511": "withdrawn by {by}",
-  "46d614fa7b4bf1e5": "Workflow runs"
+  "46d614fa7b4bf1e5": "Workflow runs",
+  "8520b1297f0efd9b": "Compacts automatically at about {tokens} tokens.",
+  "e4b9b6e99d9b6da1": "Context compacts automatically when needed.",
+  "16fb3b76d0abbb2e": "Context window",
+  "4bcb17f075b16aff": "Context window, {usage} used",
+  "69c105584a454d4b": "Dismiss context window",
+  "6496f57baeded3fa": "Context window usage",
+  "8b28a6a61e8034e9": "Total processed",
+  "5b4c71b36b979e80": "Cost",
+  "bb131215712faa48": "Compact context",
+  "7e089abaea9cabc0": "Available when the agent finishes.",
+  "98875ad0c9c951b4": "Answer the open request first.",
+  "52856699f23c006d": "Nothing to compact yet.",
+  "612a9041f2303da2": "Could not compact context"
 }

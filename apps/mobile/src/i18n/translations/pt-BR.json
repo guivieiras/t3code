@@ -5725,5 +5725,18 @@
   "99451a5d2d40440f": "Retirada por {by}.",
   "3ee30a50b70fffab": "Retirada por {by}: {reason}",
   "201490988858b511": "retirada por {by}",
-  "46d614fa7b4bf1e5": "Execuções de workflow"
+  "46d614fa7b4bf1e5": "Execuções de workflow",
+  "8520b1297f0efd9b": "Compacta automaticamente em cerca de {tokens} tokens.",
+  "e4b9b6e99d9b6da1": "O contexto é compactado automaticamente quando necessário.",
+  "16fb3b76d0abbb2e": "Janela de contexto",
+  "4bcb17f075b16aff": "Janela de contexto, {usage} usado",
+  "69c105584a454d4b": "Dispensar janela de contexto",
+  "6496f57baeded3fa": "Uso da janela de contexto",
+  "8b28a6a61e8034e9": "Total processado",
+  "5b4c71b36b979e80": "Custo",
+  "bb131215712faa48": "Compactar contexto",
+  "7e089abaea9cabc0": "Disponível quando o agente terminar.",
+  "98875ad0c9c951b4": "Responda primeiro à solicitação aberta.",
+  "52856699f23c006d": "Ainda não há nada para compactar.",
+  "612a9041f2303da2": "Não foi possível compactar o contexto"
 }

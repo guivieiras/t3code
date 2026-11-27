@@ -186,6 +186,7 @@ import { ManagedRuntimeModeNotice } from "./ManagedRuntimeModeNotice";
 import { FreshSessionNotice } from "./FreshSessionNotice";
 import { ComposerFeedback } from "./ComposerFeedback";
 import { ComposerUsageLimits } from "./ComposerUsageLimits";
+import { ComposerContextWindowPanel } from "./ComposerContextWindowMeter";
 import { PendingUserInputCard } from "./PendingUserInputCard";
 import { ProviderSubagentBar } from "./ProviderSubagentBar";
 import { ThreadCreationFailedCard } from "./ThreadCreationFailedCard";
@@ -1037,7 +1038,42 @@ function ThreadDetailBody(
           props.selectedThread.modelSelection.model,
         )
       : null;
-  const showUsageLimits = (report: UsageLimitsReport | null) =>
+  const [contextWindowThreadKey, setContextWindowThreadKey] = useState<string | null>(null);
+  const contextWindowPanelOpen =
+    contextWindowThreadKey === selectedThreadKey && activeUserInputRequestId === null;
+  const showContextWindow = () => {
+    setUsageLimitsPanel(null);
+    setContextWindowThreadKey(contextWindowPanelOpen ? null : selectedThreadKey);
+  };
+  const compactSupported =
+    !props.draftMode &&
+    (props.serverConfig?.providers
+      .find((provider) => provider.instanceId === props.selectedThread.modelSelection.instanceId)
+      ?.slashCommands.some((command) => command.name === "compact") ??
+      false);
+  const compactDisabledReason = !props.canOperateThread
+    ? gt("This connection cannot change threads.")
+    : props.activeThreadBusy || props.isCompacting
+      ? gt("Available when the agent finishes.")
+      : props.activePendingApprovals.length > 0 || props.activePendingUserInput !== null
+        ? gt("Answer the open request first.")
+        : !hasCompactableConversation
+          ? gt("Nothing to compact yet.")
+          : null;
+  // Sent beside the draft, like web's standalone /compact, so typed text stays put.
+  const compactContext = async () => {
+    setContextWindowThreadKey(null);
+    try {
+      await props.onSendCommand("/compact");
+    } catch (error) {
+      Dialog.alert(
+        gt("Could not compact context"),
+        error instanceof Error ? error.message : gt("Try again."),
+      );
+    }
+  };
+  const showUsageLimits = (report: UsageLimitsReport | null) => {
+    if (report !== null) setContextWindowThreadKey(null);
     setUsageLimitsPanel(
       report === null
         ? null
@@ -1047,6 +1083,7 @@ function ThreadDetailBody(
             now: Date.parse(report.createdAt),
           },
     );
+  };
   const dismissUsageLimits = () => setUsageLimitsPanel(null);
   // Late sends clear only their originating thread's limits panel.
   const clearUsageLimitsFor = (threadKey: string) =>
@@ -1814,6 +1851,21 @@ function ThreadDetailBody(
                         />
                       </Animated.View>
                     ) : null}
+                    {contextWindowPanelOpen ? (
+                      <Animated.View
+                        className="shrink-0 px-4"
+                        style={{ paddingBottom: USAGE_LIMITS_PANEL_GAP }}
+                        entering={FadeInDown.duration(220)}
+                        exiting={FadeOut.duration(140)}
+                      >
+                        <ComposerContextWindowPanel
+                          threadRef={props.selectedThreadDetailRef}
+                          onCompact={compactSupported ? () => void compactContext() : null}
+                          compactDisabledReason={compactDisabledReason}
+                          onClose={() => setContextWindowThreadKey(null)}
+                        />
+                      </Animated.View>
+                    ) : null}
                     {props.creationState?.kind === "failed" ? (
                       <Animated.View
                         className="shrink-0 px-4"
@@ -1951,6 +2003,7 @@ function ThreadDetailBody(
                         connectionState={props.connectionStateLabel}
                         environmentLabel={props.environmentLabel}
                         selectedThread={props.selectedThread}
+                        threadDetailRef={props.draftMode ? null : props.selectedThreadDetailRef}
                         compactBeforeSend={props.compactBeforeSend ?? null}
                         hasCompactableConversation={
                           hasCompactableConversation && !props.isCompacting
@@ -2017,6 +2070,7 @@ function ThreadDetailBody(
                         onResumeQueue={props.onResumeQueue}
                         onSendMessage={handleSendMessage}
                         onShowUsageLimits={showUsageLimits}
+                        onShowContextWindow={showContextWindow}
                         canSwitchProvider={props.canSwitchThreadProvider}
                         onHeightChange={handleComposerHeightChange}
                         onEditorFocusChange={handleOwnedInputFocusChange}

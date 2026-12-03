@@ -155,6 +155,24 @@ export class ProjectTooManyTrackedFoldersError extends Schema.TaggedError<Projec
   }
 }
 
+export class ProjectTrackedFolderEmptyError extends Schema.TaggedError<ProjectTrackedFolderEmptyError>()(
+  "ProjectTrackedFolderEmptyError",
+  { operation: Schema.Literal("addProject") },
+) {
+  override get message(): string {
+    return "--track folder path cannot be empty.";
+  }
+}
+
+export class ProjectPathEmptyError extends Schema.TaggedError<ProjectPathEmptyError>()(
+  "ProjectPathEmptyError",
+  { operation: Schema.Literal("addProject") },
+) {
+  override get message(): string {
+    return "Project path cannot be empty.";
+  }
+}
+
 export const ProjectCommandError = Schema.Union([
   ProjectCommandIdGenerationError,
   ProjectLiveServerDeclaredResponseError,
@@ -164,6 +182,8 @@ export const ProjectCommandError = Schema.Union([
   ProjectNotFoundError,
   ProjectAlreadyExistsError,
   ProjectTooManyTrackedFoldersError,
+  ProjectTrackedFolderEmptyError,
+  ProjectPathEmptyError,
 ]);
 export type ProjectCommandError = typeof ProjectCommandError.Type;
 
@@ -413,8 +433,15 @@ const projectAddCommand = Command.make("add", {
   ),
 }).pipe(
   Command.withDescription("Add a project."),
-  Command.withHandler((flags) =>
-    runProjectCommand(
+  Command.withHandler((flags) => {
+    // path.resolve("") is the current folder, which the user did not name.
+    if (flags.workspaceRoot.trim().length === 0) {
+      return Effect.fail(new ProjectPathEmptyError({ operation: "addProject" }));
+    }
+    if (flags.track.some((folder) => folder.trim().length === 0)) {
+      return Effect.fail(new ProjectTrackedFolderEmptyError({ operation: "addProject" }));
+    }
+    return runProjectCommand(
       flags,
       Effect.fn("projectAddMutation")(function* ({
         snapshot,
@@ -434,7 +461,7 @@ const projectAddCommand = Command.make("add", {
         const named = flags.track
           .map((folder) => {
             const resolved = path.resolve(expandHomePath(folder, home));
-            const name = (path.basename(resolved) || resolved).trimStart();
+            const name = (path.basename(resolved) || resolved).trim() || "folder";
             return {
               path: resolved,
               name: name.slice(0, splitsSurrogatePair(name, 128) ? 127 : 128).trim(),
@@ -509,8 +536,8 @@ const projectAddCommand = Command.make("add", {
         }
         return added;
       }),
-    ),
-  ),
+    );
+  }),
 );
 
 const projectRemoveCommand = Command.make("remove", {

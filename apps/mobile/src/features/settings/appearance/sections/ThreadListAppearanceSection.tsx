@@ -14,12 +14,12 @@ export function ThreadListAppearanceSection() {
   const loaded = AsyncResult.isSuccess(preferences);
 
   return (
-    <SettingsSection title={gt("Thread list")}>
+    <SettingsSection title={gt`Thread list`}>
       <SettingsSwitchRow
         disabled={!loaded}
         icon="pin"
-        label={gt("Pinned section headers")}
-        subtitle={gt("Label the Pinned and Active threads while any thread is pinned.")}
+        label={gt`Pinned section headers`}
+        subtitle={gt`Label the Pinned and Active threads while any thread is pinned.`}
         value={loaded && preferences.value.pinnedSectionHeadersEnabled !== false}
         onValueChange={(value) => {
           void savePreferences({ pinnedSectionHeadersEnabled: value });

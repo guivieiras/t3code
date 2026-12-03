@@ -1,12 +1,11 @@
 import type { ProviderIcon } from "@t3tools/provider-core/client";
-import { grokClient } from "@t3tools/provider-grok/client";
 import {
   isModelBrandIconKey,
   MODEL_BRAND_ICON_KEYS,
   type ModelBrandIconKey,
 } from "@t3tools/shared/modelBrand";
 
-import { openRouterIcon } from "./providerClients.ts";
+import { openRouterIcon, xaiIcon } from "./providerClients.ts";
 
 // Data rather than components so web and mobile share one renderer. OpenRouter, OpenAI, and
 // Anthropic match the glyphs shown elsewhere; Meta, Mistral, DeepSeek, and Qwen come from Simple Icons 16.21.0 (CC0).
@@ -51,7 +50,7 @@ const MODEL_BRAND_ICONS: Readonly<
       ],
     },
   },
-  xai: { name: "xAI", icon: grokClient.icon },
+  xai: { name: "xAI", icon: xaiIcon },
   meta: {
     name: "Meta",
     icon: {

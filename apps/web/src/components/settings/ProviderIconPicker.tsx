@@ -24,7 +24,7 @@ export function ProviderIconPicker(props: {
   const selected =
     ICON_OPTIONS.find((option) => option.key === props.value) ?? DRIVER_DEFAULT_OPTION;
   // Brand names stay English; only the fallback option is copy.
-  const labelOf = (option: (typeof ICON_OPTIONS)[number]) => option.name ?? gt("Driver default");
+  const labelOf = (option: (typeof ICON_OPTIONS)[number]) => option.name ?? gt`Driver default`;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -34,10 +34,7 @@ export function ProviderIconPicker(props: {
             type="button"
             size="icon-sm"
             variant="ghost-muted"
-            aria-label={gt("Icon for {provider}: {icon}", {
-              provider: props.displayName,
-              icon: labelOf(selected),
-            })}
+            aria-label={gt`Icon for ${{ provider: props.displayName }}: ${{ icon: labelOf(selected) }}`}
           />
         }
       >
@@ -50,7 +47,7 @@ export function ProviderIconPicker(props: {
         />
       </PopoverTrigger>
       <PopoverPopup side="bottom" align="start" sideOffset={6} padding="compact" className="w-60">
-        <div className="grid grid-cols-5 gap-1" role="listbox" aria-label={gt("Provider icon")}>
+        <div className="grid grid-cols-5 gap-1" role="listbox" aria-label={gt`Provider icon`}>
           {ICON_OPTIONS.map((option) => {
             const isSelected = option.key === selected.key;
             return (

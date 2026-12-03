@@ -154,17 +154,13 @@ function EnvironmentPushNotifications({
   return (
     <SettingsRow
       {...(anchored ? { id: searchable.id } : {})}
-      title={
-        labelled
-          ? gt("Push notifications ({environment})", { environment: label })
-          : searchable.title
-      }
+      title={labelled ? gt`Push notifications (${{ environment: label }})` : searchable.title}
       description={
         <>
           {unavailable ??
             (allowed
-              ? gt("Notify this browser when an agent turn finishes, even when T3 Code is closed.")
-              : gt("This connection cannot turn on push notifications."))}
+              ? gt`Notify this browser when an agent turn finishes, even when T3 Code is closed.`
+              : gt`This connection cannot turn on push notifications.`)}
           {error ? (
             <span role="alert" className="mt-1 block text-destructive">
               {error}
@@ -178,9 +174,7 @@ function EnvironmentPushNotifications({
           disabled={busy || !allowed || unavailable !== null}
           onCheckedChange={toggle}
           aria-label={
-            labelled
-              ? gt("Push notifications for {environment}", { environment: label })
-              : searchable.title
+            labelled ? gt`Push notifications for ${{ environment: label }}` : searchable.title
           }
         />
       }

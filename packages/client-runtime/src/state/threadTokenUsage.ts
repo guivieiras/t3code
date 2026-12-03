@@ -5,7 +5,7 @@ import type {
 import { formatUsd } from "@t3tools/shared/usageFormat";
 import * as DateTime from "effect/DateTime";
 import { mFallback, msg } from "gt-i18n";
-import type { MFunctionType } from "gt-i18n/types";
+import type { M } from "gt-i18n";
 
 /** Changes when another provider turn finishes, which is when the thread's totals can change. */
 export function threadTokenUsageRevision(
@@ -41,19 +41,19 @@ export function threadTokenUsageCost(usage: OrchestrationV2ThreadTokenUsage): nu
 /** One row per token type; cache writes and reasoning appear only for providers that report them. */
 export function threadTokenUsageRows(
   usage: OrchestrationV2ThreadTokenUsage,
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ): ReadonlyArray<ThreadTokenUsageRow> {
   const cost = usage.cost ?? null;
   const rows: Array<ThreadTokenUsageRow> = [
     {
       id: "input",
-      label: resolve(msg("Input", { $context: "token type" })),
+      label: resolve(msg({ context: "token type" })`Input`),
       tokens: usage.inputTokens,
       costUsd: cost?.input ?? null,
     },
     {
       id: "cacheRead",
-      label: resolve(msg("Cache read", { $context: "token type" })),
+      label: resolve(msg({ context: "token type" })`Cache read`),
       tokens: usage.cacheReadTokens,
       costUsd: cost?.cacheRead ?? null,
     },
@@ -61,25 +61,25 @@ export function threadTokenUsageRows(
   if (usage.cacheWriteTokens > 0) {
     rows.push({
       id: "cacheWrite",
-      label: resolve(msg("Cache write", { $context: "token type" })),
+      label: resolve(msg({ context: "token type" })`Cache write`),
       tokens: usage.cacheWriteTokens,
       costUsd: cost?.cacheWrite ?? null,
     });
   }
   rows.push({
     id: "output",
-    label: resolve(msg("Output", { $context: "token type" })),
+    label: resolve(msg({ context: "token type" })`Output`),
     tokens: usage.outputTokens,
     costUsd: cost?.output ?? null,
   });
   if (usage.reasoningTokens > 0) {
     rows.push({
       id: "reasoning",
-      label: resolve(msg("Reasoning", { $context: "token type" })),
+      label: resolve(msg({ context: "token type" })`Reasoning`),
       tokens: usage.reasoningTokens,
       costUsd: null,
       subsetLabel: resolve(
-        msg("of which reasoning", { $context: "reasoning tokens, part of output" }),
+        msg({ context: "reasoning tokens, part of output" })`of which reasoning`,
       ),
     });
   }

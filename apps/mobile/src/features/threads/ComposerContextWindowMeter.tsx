@@ -57,7 +57,7 @@ function usedLabel(usage: ContextWindowSnapshot, resolve: MessageResolver): stri
   const used = formatTokens(usage.usedTokens);
   return usage.maxTokens != null && percentage
     ? `${percentage} · ${used} / ${formatTokens(usage.maxTokens)}`
-    : resolve(msg("{used} tokens", { used }));
+    : resolve(msg`${{ used }} tokens`);
 }
 
 function usedPercentage(usage: ContextWindowSnapshot): number {
@@ -82,9 +82,7 @@ export function ComposerContextWindowMeter(props: {
 
   return (
     <Pressable
-      accessibilityLabel={gt("Context window, {usage} used", {
-        usage: usedLabel(usage, resolve),
-      })}
+      accessibilityLabel={gt`Context window, ${{ usage: usedLabel(usage, resolve) }} used`}
       accessibilityRole="button"
       className="h-[44px] w-[32px] shrink-0 items-center justify-center active:opacity-70"
       hitSlop={{ top: 0, bottom: 0, left: 4, right: 4 }}
@@ -163,7 +161,7 @@ function ThreadTokenTotals(props: { readonly threadRef: ScopedThreadRef }) {
   return (
     <View className="gap-1.5">
       <DetailRow
-        label={gt("Thread tokens")}
+        label={gt`Thread tokens`}
         value={withCost(threadTokenUsageTotal(usage), threadTokenUsageCost(usage))}
       />
       {threadTokenUsageRows(usage, resolve).map((row) => (
@@ -196,12 +194,12 @@ export function ComposerContextWindowPanel(props: {
   return (
     <View className="gap-3 overflow-hidden rounded-[20px] border-continuous bg-card px-4 pt-3 pb-4">
       <View className="flex-row items-center gap-3">
-        <Text className="min-w-0 flex-1 text-base text-foreground">{gt("Context window")}</Text>
+        <Text className="min-w-0 flex-1 text-base text-foreground">{gt`Context window`}</Text>
         <Text className="text-xs text-foreground-muted tabular-nums">
           {usedLabel(usage, resolve)}
         </Text>
         <Pressable
-          accessibilityLabel={gt("Dismiss context window")}
+          accessibilityLabel={gt`Dismiss context window`}
           accessibilityRole="button"
           hitSlop={12}
           onPress={props.onClose}
@@ -219,7 +217,7 @@ export function ComposerContextWindowPanel(props: {
         <View
           accessible
           accessibilityRole="progressbar"
-          accessibilityLabel={gt("Context window usage")}
+          accessibilityLabel={gt`Context window usage`}
           accessibilityValue={{ min: 0, max: 100, now: Math.round(percentage) }}
           className="h-1.5 overflow-hidden rounded-full bg-foreground/12"
         >
@@ -236,10 +234,10 @@ export function ComposerContextWindowPanel(props: {
       {totalProcessed > 0 || usage.cost != null ? (
         <View className="gap-1.5">
           {totalProcessed > 0 ? (
-            <DetailRow label={gt("Total processed")} value={formatTokens(totalProcessed)} />
+            <DetailRow label={gt`Total processed`} value={formatTokens(totalProcessed)} />
           ) : null}
           {usage.cost != null ? (
-            <DetailRow label={gt("Cost")} value={formatCost(usage.cost)} />
+            <DetailRow label={gt`Cost`} value={formatCost(usage.cost)} />
           ) : null}
         </View>
       ) : null}

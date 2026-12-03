@@ -57,7 +57,7 @@ export function buildHomeProjectFilterMenuItems(
     },
     {
       id: "project-mode",
-      title: resolve(msg("Filter mode", { $context: "project filter menu heading" })),
+      title: resolve(msg({ context: "project filter menu heading" })`Filter mode`),
       inline: true,
       items: [
         {
@@ -76,7 +76,7 @@ export function buildHomeProjectFilterMenuItems(
     },
     {
       id: "project-list",
-      title: resolve(msg("Projects", { $context: "project filter menu heading" })),
+      title: resolve(msg({ context: "project filter menu heading" })`Projects`),
       inline: true,
       items: projects.map((project) => ({
         id: `project:${project.key}`,
@@ -102,10 +102,10 @@ export function homeProjectFilterLabel(
   const count = filter.chosen.length;
   if (filter.mode === "hide") {
     return rest.length === 0
-      ? resolve(msg("Hiding {project}", { project: first.title }))
-      : resolve(msg("Hiding {count} projects", { count }));
+      ? resolve(msg`Hiding ${{ project: first.title }}`)
+      : resolve(msg`Hiding ${{ count }} projects`);
   }
-  return rest.length === 0 ? first.title : resolve(msg("{count} projects", { count }));
+  return rest.length === 0 ? first.title : resolve(msg`${{ count }} projects`);
 }
 
 export function buildHomeListFilterMenuItems(
@@ -121,10 +121,10 @@ export function buildHomeListFilterMenuItems(
   const items: AppBarMenuItem[] = [
     {
       id: "environment",
-      title: resolve(msg("Environment", { $context: "filter menu heading" })),
+      title: resolve(msg({ context: "filter menu heading" })`Environment`),
       items: [
         {
-          id: "environment:all",
+          id: "all-environments",
           title: resolve(msg("All environments")),
           subtitle: resolve(msg("Show threads from every environment")),
           selected: props.selectedEnvironmentId === null,
@@ -143,7 +143,7 @@ export function buildHomeListFilterMenuItems(
   if (props.projects.length > 0) {
     items.push({
       id: "project",
-      title: resolve(msg("Project", { $context: "filter menu heading" })),
+      title: resolve(msg({ context: "filter menu heading" })`Project`),
       items: buildHomeProjectFilterMenuItems(props.projects, props.projectFilter, resolve),
     });
   }

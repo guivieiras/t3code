@@ -8,7 +8,7 @@ import {
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { formatCount } from "@t3tools/shared/usageFormat";
 import { AsyncResult } from "effect/reactivity";
-import { T, useGT, useLocale, useMessages } from "gt-react";
+import { part, plural, T, useGT, useLocale, useMessages } from "gt-react";
 import { ChevronDownIcon } from "lucide-react";
 
 import { formatContextWindowTokens } from "../../lib/contextWindow";
@@ -37,32 +37,32 @@ export function ThreadDetailsTokens({
   const cost = threadTokenUsageCost(usage);
   const unpriced = usage.unpricedTokens ?? 0;
   const notes = [
-    gt("{count, plural, one {{turns} turn} other {{turns} turns}}", {
-      count: usage.turns,
-      turns: formatCount(usage.turns, locale),
-    }),
-    ...(cost === null ? [] : [gt("API price estimate")]),
+    gt`${plural(
+      { count: usage.turns },
+      {
+        one: part`${{ turns: formatCount(usage.turns, locale) }} turn`,
+        other: part`${{ turns: formatCount(usage.turns, locale) }} turns`,
+      },
+    )}`,
+    ...(cost === null ? [] : [gt`API price estimate`]),
     ...(unpriced > 0
-      ? [gt("{tokens} tokens unpriced", { tokens: formatContextWindowTokens(unpriced) })]
+      ? [gt`${{ tokens: formatContextWindowTokens(unpriced) }} tokens unpriced`]
       : []),
-    ...(usage.partial ? [gt("some turns reported partial usage")] : []),
+    ...(usage.partial ? [gt`some turns reported partial usage`] : []),
   ];
 
   return (
     <ThreadDetailsSection
       headingId="thread-details-tokens-heading"
-      title={gt("Token usage")}
+      title={gt`Token usage`}
       showHeading={false}
     >
       <Collapsible>
         <CollapsibleTrigger
           aria-label={
             cost === null
-              ? gt("Tokens: {tokens} used", { tokens: formatCount(total, locale) })
-              : gt("Tokens: {tokens} used, about {cost}", {
-                  tokens: formatCount(total, locale),
-                  cost: formatThreadTokenCost(cost, locale),
-                })
+              ? gt`Tokens: ${{ tokens: formatCount(total, locale) }} used`
+              : gt`Tokens: ${{ tokens: formatCount(total, locale) }} used, about ${{ cost: formatThreadTokenCost(cost, locale) }}`
           }
           className="group/tokens flex h-6 w-full items-center justify-between gap-3 rounded-lg px-2.5 text-xs outline-none hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-panel-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:data-panel-open:bg-white/[0.08]"
         >

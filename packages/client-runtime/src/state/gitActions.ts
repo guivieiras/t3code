@@ -438,12 +438,7 @@ export function requiresDefaultBranchConfirmation(
   isDefaultBranch: boolean,
 ): boolean {
   if (!isDefaultBranch) return false;
-  return (
-    action === "push" ||
-    action === "create_pr" ||
-    action === "commit_push" ||
-    action === "commit_push_pr"
-  );
+  return action === "create_pr" || action === "commit_push_pr";
 }
 
 export function resolveDefaultBranchActionDialogCopy(

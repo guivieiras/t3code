@@ -3172,6 +3172,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           <SidebarGroup className="z-[1]">
             <SidebarThreadHeader
               hasProjects={projectGroups.length > 0}
+              onNewProject={openAddProjectCommandPalette}
               projectScope={
                 <Combobox
                   items={projectScopeItems}

@@ -8,9 +8,10 @@ import {
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { formatCount } from "@t3tools/shared/usageFormat";
 import { AsyncResult } from "effect/reactivity";
-import { part, plural, T, useGT, useLocale, useMessages } from "gt-react";
+import { part, plural, T, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon } from "lucide-react";
 
+import { useFormattingLocale } from "../../i18n/I18nProvider";
 import { formatContextWindowTokens } from "../../lib/contextWindow";
 import { orchestrationEnvironment } from "../../state/orchestration";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
@@ -26,7 +27,7 @@ export function ThreadDetailsTokens({
 }) {
   const gt = useGT();
   const resolve = useMessages();
-  const locale = useLocale();
+  const locale = useFormattingLocale();
   const result = useAtomValue(
     orchestrationEnvironment.threadTokenUsage({ environmentId, input: { threadId } }),
   );
@@ -46,7 +47,7 @@ export function ThreadDetailsTokens({
     )}`,
     ...(cost === null ? [] : [gt`API price estimate`]),
     ...(unpriced > 0
-      ? [gt`${{ tokens: formatContextWindowTokens(unpriced) }} tokens unpriced`]
+      ? [gt`${{ tokens: formatContextWindowTokens(unpriced, locale) }} tokens unpriced`]
       : []),
     ...(usage.partial ? [gt`some turns reported partial usage`] : []),
   ];
@@ -70,7 +71,7 @@ export function ThreadDetailsTokens({
             <T>Tokens</T>
           </span>
           <span className="flex items-center gap-1 font-medium text-foreground/80 tabular-nums">
-            {formatContextWindowTokens(total)}
+            {formatContextWindowTokens(total, locale)}
             {cost === null ? null : (
               <span className="text-muted-foreground">· {formatThreadTokenCost(cost, locale)}</span>
             )}
@@ -91,7 +92,7 @@ export function ThreadDetailsTokens({
                 <dt className={row.subsetLabel === undefined ? "truncate" : "truncate ps-2.5"}>
                   {row.label}
                 </dt>
-                <dd className="tabular-nums">{formatContextWindowTokens(row.tokens)}</dd>
+                <dd className="tabular-nums">{formatContextWindowTokens(row.tokens, locale)}</dd>
                 <dd className="text-end tabular-nums">
                   {row.costUsd === null ? null : formatThreadTokenCost(row.costUsd, locale)}
                 </dd>

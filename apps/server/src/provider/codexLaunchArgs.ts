@@ -14,7 +14,7 @@ export const resolveCodexLaunchArgs = (
 ) => {
   const override = environment[T3CODE_CODEX_LAUNCH_ARGS_ENV];
   return withCodexConnectionLaunchArgs(
-    override?.trim() ? override : settings.launchArgs.trim(),
+    override?.trim() ? override : settings.launchArgs.trim() ? settings.launchArgs : "",
     settings,
   );
 };

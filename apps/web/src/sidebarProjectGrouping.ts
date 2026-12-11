@@ -10,9 +10,9 @@ import {
   resolveProjectFilterGroups,
   resolveScratchProjectScopeKey,
   selectGroupDefaultProject,
+  type ProjectFilterMode,
   type ProjectGroupingSettings,
 } from "@t3tools/client-runtime/state/project-grouping";
-import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
 import { msg, type Msg } from "gt-react";
 
 import { m, type MessageResolver } from "./i18n/messages";
@@ -125,33 +125,29 @@ export function resolveSidebarProjectScopeKeys(input: {
   ];
 }
 
-/** Whether the sidebar's hide filter leaves this project out, grouped as the sidebar groups it. */
-export function isProjectHiddenBySidebarFilter(input: {
-  readonly projects: ReadonlyArray<EnvironmentProject>;
-  readonly settings: ProjectGroupingSettings;
-  readonly hiddenKeys: ReadonlyArray<string>;
-  readonly projectRef: ScopedProjectRef;
-}): boolean {
-  if (input.hiddenKeys.length === 0) return false;
-  const listed = resolveProjectFilterGroups({
-    groups: buildProjectGroups({
-      projects: input.projects,
-      settings: input.settings,
-      groupScratchProjects: true,
-    }),
-    mode: "hide",
-    keys: input.hiddenKeys,
-    keyOf: (group) => group.key,
-  });
-  const { environmentId, projectId } = input.projectRef;
-  return (
-    listed.length > 0 &&
-    !listed.some((group) =>
-      group.memberProjectRefs.some(
-        (ref) => ref.environmentId === environmentId && ref.projectId === projectId,
-      ),
-    )
+export function resolveSidebarProjectScope(
+  input: Parameters<typeof resolveSidebarProjectScopeKeys>[0] & {
+    readonly mode?: ProjectFilterMode;
+  },
+) {
+  const projectScopeKeys = resolveSidebarProjectScopeKeys(input).filter(
+    (key) => !input.groups.some((group) => group.projectKey === key && group.archived),
   );
+  const projectGroups = resolveProjectFilterGroups({
+    groups: input.groups,
+    mode: input.mode ?? "show",
+    keys: projectScopeKeys,
+    keyOf: (group) => group.projectKey,
+  });
+  const scopedProjectKeys =
+    projectGroups.length === 0
+      ? null
+      : new Set(
+          projectGroups.flatMap((group) =>
+            group.memberProjectRefs.map((ref) => `${ref.environmentId}:${ref.projectId}`),
+          ),
+        );
+  return { projectScopeKeys, projectGroups, scopedProjectKeys };
 }
 
 export function buildPhysicalToLogicalProjectKeyMap(input: {

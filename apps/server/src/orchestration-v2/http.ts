@@ -5,6 +5,7 @@ import {
   OrchestrationV2ThreadBoundedSnapshot,
   type OrchestrationProjectShell,
 } from "@t3tools/contracts";
+import { dedupeHistoryPageBodies } from "@t3tools/shared/orchestrationV2DedupedBodies";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -35,6 +36,7 @@ import {
   THREAD_HISTORY_SNAPSHOT_ROW_LIMIT,
   THREAD_HISTORY_PAGE_POLICY,
   OLDER_THREAD_USER_TURN_LIMIT,
+  type DeferredWorkMode,
 } from "./threadHistoryPaging.ts";
 import * as ThreadManagementService from "./ThreadManagementService.ts";
 import * as ProjectStore from "./ProjectStore.ts";
@@ -176,12 +178,14 @@ export const layer = HttpApiBuilder.group(
         anchorThreadId?: Parameters<
           typeof threadManagement.getThreadSnapshotWindow
         >[1]["anchorThreadId"],
-        deferWork = false,
+        deferWork: boolean | DeferredWorkMode = false,
+        pruneOffWindowMessages = false,
       ) {
         return yield* threadManagement
           .getThreadSnapshotWindow(threadId, {
             rowLimit: THREAD_HISTORY_SNAPSHOT_ROW_LIMIT,
             deferWork,
+            pruneOffWindowMessages,
             userTurnLimit:
               anchorItemId === undefined
                 ? THREAD_HISTORY_PAGE_POLICY.maxUserTurns
@@ -210,7 +214,7 @@ export const layer = HttpApiBuilder.group(
       .handle(
         "shellSnapshot",
         Effect.fn("environment.orchestration.shellSnapshot")(function* (args) {
-          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* annotateEnvironmentRequest(args.endpoint.identifier);
           yield* requireEnvironmentScope(AuthOrchestrationReadScope);
           return yield* answerShellSnapshot(args.query).pipe(
             traceLocalHandlerWork,
@@ -223,7 +227,7 @@ export const layer = HttpApiBuilder.group(
       .handle(
         "threadSnapshot",
         Effect.fn("environment.orchestration.threadSnapshot")(function* (args) {
-          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* annotateEnvironmentRequest(args.endpoint.identifier);
           yield* requireEnvironmentScope(AuthOrchestrationReadScope);
           const body = yield* loadThreadSnapshot(
             args.params.threadId,
@@ -248,7 +252,7 @@ export const layer = HttpApiBuilder.group(
       .handle(
         "threadTranscript",
         Effect.fn("environment.orchestration.threadTranscript")(function* (args) {
-          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* annotateEnvironmentRequest(args.endpoint.identifier);
           yield* requireEnvironmentScope(AuthOrchestrationReadScope);
           return yield* threadManagement.getThreadTranscript(args.params.threadId).pipe(
             Effect.provideService(ServerEnvironment.ServerEnvironmentIdentity, environment),
@@ -273,22 +277,25 @@ export const layer = HttpApiBuilder.group(
       .handle(
         "threadBoundedSnapshot",
         Effect.fn("environment.orchestration.threadBoundedSnapshot")(function* (args) {
-          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* annotateEnvironmentRequest(args.endpoint.identifier);
           yield* requireEnvironmentScope(AuthOrchestrationReadScope);
           const deferWork = args.query.deferWork === "1";
           const compactTurnItems = args.query.compactTurnItems === "1";
           const dedupeBodies = args.query.dedupeBodies === "1";
           const compactIds = args.query.compactIds === "1";
           const compactItemBodies = args.query.compactItemBodies === "1";
+          const pruneOffWindowMessages = args.query.pruneOffWindowMessages === "1";
           const snapshot = yield* loadThreadSnapshotWindow(
             args.params.threadId,
             undefined,
             undefined,
-            deferWork,
+            deferWork ? (args.query.deferTurns === "1" ? "turn" : true) : false,
+            pruneOffWindowMessages,
           ).pipe(traceLocalHandlerWork);
           const bounded = buildBoundedThreadProjection({
             projection: snapshot.projection,
             snapshotSequence: snapshot.snapshotSequence,
+            pruneOffWindowMessages,
           });
           const payload = {
             snapshotSequence: snapshot.snapshotSequence,
@@ -327,7 +334,7 @@ export const layer = HttpApiBuilder.group(
       .handle(
         "threadHistoryPage",
         Effect.fn("environment.orchestration.threadHistoryPage")(function* (args) {
-          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* annotateEnvironmentRequest(args.endpoint.identifier);
           yield* requireEnvironmentScope(AuthOrchestrationReadScope);
           const decoded = Result.try(() => decodeThreadHistoryCursor(args.query.cursor));
           if (Result.isFailure(decoded)) {
@@ -336,27 +343,36 @@ export const layer = HttpApiBuilder.group(
               return yield* failEnvironmentInvalidRequest("invalid_history_cursor");
             return yield* failEnvironmentInternal("orchestration_thread_history_failed", cause);
           }
+          const conversationOnly = args.query.view === "conversation";
+          const deferTurns =
+            !conversationOnly && args.query.deferWork === "1" && args.query.deferTurns === "1";
           return yield* threadManagement
             .getThreadHistoryPage(
               args.params.threadId,
               args.query.cursor,
               args.query.throughEntryId,
-              args.query.view === "conversation",
+              conversationOnly,
               args.query.view === "work"
                 ? "work"
                 : args.query.detach === "1"
-                  ? "detached"
-                  : args.query.deferWork === "1"
-                    ? "deferred"
-                    : undefined,
+                  ? deferTurns
+                    ? "detached-turns"
+                    : "detached"
+                  : deferTurns
+                    ? "deferred-turns"
+                    : args.query.deferWork === "1"
+                      ? "deferred"
+                      : undefined,
             )
             .pipe(
               Effect.map((page) => {
                 const compacted =
                   args.query.compactItemBodies === "1" ? compactHistoryPageForWire(page) : page;
+                const deduped =
+                  args.query.dedupeBodies === "1" ? dedupeHistoryPageBodies(compacted) : compacted;
                 return args.query.compactIds === "1"
-                  ? { ...compacted, idTable: true as const }
-                  : compacted;
+                  ? { ...deduped, idTable: true as const }
+                  : deduped;
               }),
               traceLocalHandlerWork,
               Effect.catch(

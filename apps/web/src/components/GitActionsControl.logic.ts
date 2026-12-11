@@ -703,7 +703,7 @@ export function resolveChangesTotals(
       insertions: tree.insertions,
       deletions: tree.deletions,
       baseRef: null,
-      breakdown: summarizeWorkingTree(tree.files),
+      breakdown: summarizeWorkingTree(tree),
     };
   }
   if (branchPreview?.files) {
@@ -733,13 +733,14 @@ export function resolveChangesTotals(
     insertions: selected.insertions,
     deletions: selected.deletions,
     baseRef: selected.baseRef,
-    breakdown: selected === tree ? summarizeWorkingTree(tree.files) : null,
+    breakdown: selected === tree ? summarizeWorkingTree(tree) : null,
   };
 }
 
-function summarizeWorkingTree(files: VcsStatusResult["workingTree"]["files"]) {
+function summarizeWorkingTree(tree: VcsStatusResult["workingTree"]) {
+  if (tree.filesOmitted === true) return null;
   return summarizeChangedFiles(
-    files.map((file) => ({
+    tree.files.map((file) => ({
       path: file.path,
       additions: file.insertions,
       deletions: file.deletions,

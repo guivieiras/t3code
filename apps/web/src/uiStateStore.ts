@@ -296,6 +296,15 @@ function setPullRequestMergeMethod(state: UiState, method: PullRequestMergeMetho
     : { ...state, pullRequestMergeMethod: method };
 }
 
+/** The sidebar project filter's mode and that mode's project keys. */
+export function selectSidebarProjectFilter(state: UiState) {
+  const { sidebarProjectScopeMode: mode } = state;
+  return {
+    mode,
+    keys: mode === "hide" ? state.sidebarHiddenProjectKeys : state.sidebarProjectScopeKeys,
+  };
+}
+
 export function resolveProjectExpanded(
   projectExpandedById: Readonly<Record<string, boolean>>,
   preferenceKeys: readonly string[],

@@ -28,6 +28,7 @@ import {
   shouldRecommendDatabaseCompaction,
   USAGE_CONTRACT_VERSION,
   UsageSummary,
+  type UsageSummaryInput,
   type WorkflowRunsSnapshot,
   WS_METHODS,
 } from "@t3tools/contracts";
@@ -37,6 +38,7 @@ import {
 } from "@t3tools/shared/keybindings";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
+import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Equal from "effect/Equal";
 import * as Deferred from "effect/Deferred";
@@ -68,6 +70,7 @@ import { safeErrorLogAttributes } from "../errors/safeLog.ts";
 import * as Persistence from "../platform/persistence.ts";
 import { runCachePersistence } from "./cachePersistence.ts";
 import { persistQuery, type QueryPersistence } from "./queryPersistence.ts";
+import { sameData } from "./sameData.ts";
 import { workflowRunRefreshKey } from "../workflows.ts";
 import {
   currentSession,
@@ -94,6 +97,146 @@ import type { M } from "gt-i18n";
 import { bumpMcpGatewayRevision, mcpGatewayRevision } from "./mcpGatewayRevision.ts";
 
 export type { ServerConfigProjection } from "./serverConfigProjection.ts";
+
+export function diagnosticsHistorySinceTimestamp(
+  previous: Option.Option<{
+    readonly windowMs: number;
+    readonly bucketMs: number;
+    readonly retainedSampleCount: number;
+    readonly buckets: ReadonlyArray<{ readonly startedAt: DateTime.Utc }>;
+  }>,
+  input: { readonly sinceTimestamp?: number | undefined },
+): number | undefined {
+  if (input.sinceTimestamp !== undefined || Option.isNone(previous)) {
+    return undefined;
+  }
+  const prev = previous.value;
+  // A failed native read returns zero-filled buckets with no samples. Request full history next
+  // so recovered samples backfill those buckets instead of only the incremental tail.
+  if (
+    !(prev.retainedSampleCount > 0) ||
+    !Array.isArray(prev.buckets) ||
+    prev.buckets.length === 0 ||
+    typeof prev.windowMs !== "number" ||
+    typeof prev.bucketMs !== "number"
+  ) {
+    return undefined;
+  }
+  const lastBucket = prev.buckets[prev.buckets.length - 1];
+  if (lastBucket === undefined || !DateTime.isDateTime(lastBucket.startedAt)) {
+    return undefined;
+  }
+  const ms = DateTime.toEpochMillis(lastBucket.startedAt);
+  return Number.isSafeInteger(ms) && ms >= 0 ? ms : undefined;
+}
+
+function alignedDiagnosticsBucketStart(ms: number, bucketMs: number): number {
+  return Math.floor(ms / bucketMs) * bucketMs;
+}
+
+export function mergeIncrementalDiagnosticsBuckets<
+  Bucket extends { readonly startedAt: DateTime.Utc; readonly endedAt: DateTime.Utc },
+>(
+  previous: Option.Option<{
+    readonly windowMs: number;
+    readonly bucketMs: number;
+    readonly buckets: ReadonlyArray<Bucket>;
+  }>,
+  incoming: {
+    readonly readAt: DateTime.Utc;
+    readonly windowMs: number;
+    readonly bucketMs: number;
+    readonly buckets: ReadonlyArray<Bucket>;
+    readonly incremental?: boolean | undefined;
+  },
+): ReadonlyArray<Bucket> | null {
+  if (
+    incoming.incremental !== true ||
+    Option.isNone(previous) ||
+    !Array.isArray(previous.value.buckets) ||
+    !Array.isArray(incoming.buckets) ||
+    !DateTime.isDateTime(incoming.readAt) ||
+    typeof incoming.windowMs !== "number" ||
+    typeof incoming.bucketMs !== "number" ||
+    incoming.bucketMs <= 0
+  ) {
+    return null;
+  }
+  const prev = previous.value;
+  if (prev.windowMs !== incoming.windowMs || prev.bucketMs !== incoming.bucketMs) {
+    return null;
+  }
+  const readAtMs = DateTime.toEpochMillis(incoming.readAt);
+  const windowStartMs = readAtMs - incoming.windowMs;
+  const bucketMs = incoming.bucketMs;
+
+  const mergedBySlot = new Map<number, Bucket>();
+  for (const bucket of incoming.buckets) {
+    if (!DateTime.isDateTime(bucket.startedAt) || !DateTime.isDateTime(bucket.endedAt)) {
+      return null;
+    }
+    const startMs = DateTime.toEpochMillis(bucket.startedAt);
+    const endMs = DateTime.toEpochMillis(bucket.endedAt);
+    if (startMs < windowStartMs || endMs <= startMs || endMs > readAtMs) {
+      return null;
+    }
+    mergedBySlot.set(alignedDiagnosticsBucketStart(startMs, bucketMs), bucket);
+  }
+
+  // Only retain prior buckets fully inside [windowStartMs, readAtMs]; any bucket starting before
+  // windowStartMs holds expired samples and must come recomputed from `incoming` (or a full read).
+  for (const bucket of prev.buckets) {
+    if (!DateTime.isDateTime(bucket.startedAt) || !DateTime.isDateTime(bucket.endedAt)) {
+      continue;
+    }
+    const startMs = DateTime.toEpochMillis(bucket.startedAt);
+    const endMs = DateTime.toEpochMillis(bucket.endedAt);
+    if (startMs < windowStartMs || endMs <= startMs || endMs > readAtMs) {
+      continue;
+    }
+    const slot = alignedDiagnosticsBucketStart(startMs, bucketMs);
+    if (!mergedBySlot.has(slot)) {
+      mergedBySlot.set(slot, bucket);
+    }
+  }
+
+  const merged = [...mergedBySlot.values()].sort(
+    (left, right) =>
+      DateTime.toEpochMillis(left.startedAt) - DateTime.toEpochMillis(right.startedAt),
+  );
+  if (merged.length === 0) {
+    return null;
+  }
+  if (
+    DateTime.toEpochMillis(merged[0]!.startedAt) !== windowStartMs ||
+    DateTime.toEpochMillis(merged[merged.length - 1]!.endedAt) !== readAtMs
+  ) {
+    return null;
+  }
+  for (let index = 1; index < merged.length; index += 1) {
+    if (
+      DateTime.toEpochMillis(merged[index - 1]!.endedAt) !==
+      DateTime.toEpochMillis(merged[index]!.startedAt)
+    ) {
+      return null;
+    }
+  }
+  return merged;
+}
+
+export function hydrateUsageSummary(reply: UsageSummary, base: UsageSummary | null): UsageSummary {
+  if (
+    reply.notModified !== true ||
+    base === null ||
+    reply.revision === undefined ||
+    base.revision !== reply.revision
+  ) {
+    return reply;
+  }
+  const hydrated = { ...reply, buckets: base.buckets };
+  delete hydrated.notModified;
+  return hydrated;
+}
 
 export type ServerUpdateStage = "downloading" | "installing" | "resuming";
 
@@ -1092,14 +1235,45 @@ const usageSummaryPersistence: QueryPersistence<UsageSummary> = {
           .load(environmentId, key)
           .pipe(
             Effect.map(
-              Option.filter((summary) => summary.contractVersion === USAGE_CONTRACT_VERSION),
+              Option.filter(
+                (summary) =>
+                  summary.contractVersion === USAGE_CONTRACT_VERSION &&
+                  summary.notModified !== true,
+              ),
             ),
           ),
   save: (environmentId, key, value) =>
-    isHourlyUsagePersistenceKey(key) || value.sources.some((source) => source.refreshing === true)
+    isHourlyUsagePersistenceKey(key) ||
+    value.notModified === true ||
+    value.sources.some((source) => source.refreshing === true)
       ? Effect.void
       : baseUsageSummaryPersistence.save(environmentId, key, value),
 };
+
+const agentMcpServersOffWriting = new Map<EnvironmentId, ReadonlyArray<string>>();
+
+/**
+ * Settings arrays are replaced whole and the settings stream lags a write, so each turn-off or
+ * turn-on builds on this client's previous write until it settles. Another device can still race.
+ */
+export async function writeAgentMcpServerOff<A>(
+  environmentId: EnvironmentId,
+  current: ReadonlyArray<string>,
+  change: { readonly server: string; readonly off: boolean },
+  write: (disabledAgentMcpServers: ReadonlyArray<string>) => Promise<A>,
+): Promise<A> {
+  const base = agentMcpServersOffWriting.get(environmentId) ?? current;
+  const others = base.filter((name) => name !== change.server);
+  const next = change.off ? [...others, change.server] : others;
+  agentMcpServersOffWriting.set(environmentId, next);
+  try {
+    return await write(next);
+  } finally {
+    if (agentMcpServersOffWriting.get(environmentId) === next) {
+      agentMcpServersOffWriting.delete(environmentId);
+    }
+  }
+}
 
 export function createServerEnvironmentAtoms<R, E>(
   runtime: Atom.AtomRuntime<
@@ -1542,6 +1716,12 @@ export function createServerEnvironmentAtoms<R, E>(
       Atom.withLabel(`environment-data:server:hidden-thread-tags:${environmentId}`),
     ),
   );
+  /** Whether the environment's Labs → Thread groups setting is on. Off until its config loads. */
+  const threadGroupsEnabledAtom = Atom.family((environmentId: EnvironmentId) =>
+    Atom.make((get) => get(settingsValueAtom(environmentId))?.threadGroupsEnabled === true).pipe(
+      Atom.withLabel(`environment-data:server:thread-groups-enabled:${environmentId}`),
+    ),
+  );
   const usagePricesAtom = Atom.family((environmentId: EnvironmentId) =>
     Atom.make((get) => {
       const overrides = get(settingsValueAtom(environmentId))?.usagePriceOverrides ?? {};
@@ -1596,18 +1776,55 @@ export function createServerEnvironmentAtoms<R, E>(
       Atom.withLabel(`environment-data:server:providers:${environmentId}`),
     ),
   );
-  // Changes whenever what the tool list reads does: settings or the providers' skill scans.
+  // Changes only when what `tools.list` reads does: MCP/skill settings or providers' skill scans.
   const toolsListInputs = Atom.family((environmentId: EnvironmentId) =>
-    Atom.make((get) => [
-      get(settingsValueAtom(environmentId)),
-      get(providersValueAtom(environmentId)),
-    ]),
+    Atom.make((get) => {
+      const settings = get(settingsValueAtom(environmentId));
+      const providers = get(providersValueAtom(environmentId));
+      return {
+        mcpServers: settings?.mcpServers ?? null,
+        disabledSkills: settings?.disabledSkills ?? null,
+        projectToolOverrides:
+          settings === null
+            ? null
+            : Object.fromEntries(
+                Object.entries(settings.projectSettingsOverrides).flatMap(([projectId, override]) =>
+                  override.mcpServers === undefined && override.disabledSkills === undefined
+                    ? []
+                    : [
+                        [
+                          projectId,
+                          {
+                            mcpServers: override.mcpServers,
+                            disabledSkills: override.disabledSkills,
+                          },
+                        ],
+                      ],
+                ),
+              ),
+        providers:
+          providers?.map((provider) => ({
+            instanceId: provider.instanceId,
+            enabled: provider.enabled,
+            skills: provider.skills,
+            workspaceSnapshots: provider.workspaceSnapshots?.map((snapshot) => ({
+              cwd: snapshot.cwd,
+              skills: snapshot.skills,
+            })),
+          })) ?? null,
+      };
+    }).pipe(Atom.withEquality(sameData)),
   );
   const mcpGatewayInputs = Atom.family((environmentId: EnvironmentId) =>
-    Atom.make((get) => [
-      get(settingsValueAtom(environmentId)),
-      get(mcpGatewayRevision(environmentId)),
-    ]),
+    Atom.make((get) => {
+      const settings = get(settingsValueAtom(environmentId));
+      return {
+        enabled: settings?.mcpGatewayEnabled ?? false,
+        mcpServers: settings?.mcpServers ?? null,
+        secretProviders: settings?.secretProviders ?? null,
+        revision: get(mcpGatewayRevision(environmentId)),
+      };
+    }).pipe(Atom.withEquality(sameData)),
   );
   // Only which servers sit at which addresses, and sign-ins, change an icon; other settings don't.
   const mcpServerIconInputs = Atom.family((environmentId: EnvironmentId) =>
@@ -1791,6 +2008,7 @@ export function createServerEnvironmentAtoms<R, E>(
     updateStateAtom,
     settingsValueAtom,
     hiddenThreadTagsAtom,
+    threadGroupsEnabledAtom,
     usageModelFilterAtom,
     providersValueAtom,
     /** A thread's MCP servers and skills; `enabled` reads its overrides as of the last fetch. */
@@ -1945,6 +2163,23 @@ export function createServerEnvironmentAtoms<R, E>(
       staleTimeMs: 5_000,
       refreshIntervalMs: 5_000,
       idleTtlMs: 0,
+      execute: (input, _emit, previous) => {
+        const sinceTimestamp = diagnosticsHistorySinceTimestamp(previous, input);
+        return request(
+          WS_METHODS.serverGetProcessResourceHistory,
+          sinceTimestamp === undefined ? input : { ...input, sinceTimestamp },
+        ).pipe(
+          Effect.flatMap((incoming) => {
+            if (incoming.incremental !== true) {
+              return Effect.succeed(incoming);
+            }
+            const merged = mergeIncrementalDiagnosticsBuckets(previous, incoming);
+            return merged !== null
+              ? Effect.succeed({ ...incoming, buckets: merged, incremental: false })
+              : request(WS_METHODS.serverGetProcessResourceHistory, input);
+          }),
+        );
+      },
     }),
     scheduledTaskWebhookDeliveries: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:server:scheduled-task:webhook-deliveries",
@@ -1993,14 +2228,18 @@ export function createServerEnvironmentAtoms<R, E>(
       staleTimeMs: USAGE_STALE_TIME_MS,
       idleTtlMs: USAGE_IDLE_TTL_MS,
       refreshTrigger: ({ environmentId }) => usageScanSettingsAtom(environmentId),
-      execute: Effect.fn("serverEnvironment.usageSummary")(function* (input, emit, previous) {
+      execute: Effect.fn("serverEnvironment.usageSummary")(function* (
+        input: UsageSummaryInput,
+        emit: (value: UsageSummary) => Effect.Effect<void>,
+        previous: Option.Option<UsageSummary>,
+      ) {
         const { target } = yield* EnvironmentSupervisor.EnvironmentSupervisor;
         const forced = forcedFreshUsageEnvironments.delete(target.environmentId);
         const { maxStaleMs: requestedMaxStaleMs, ...baseInput } = input;
-        const readInput = forced
+        const readBaseInput: UsageSummaryInput = forced
           ? baseInput
           : { ...baseInput, maxStaleMs: requestedMaxStaleMs ?? USAGE_MAX_STALE_MS };
-        const followUpInput = forced
+        const followUpBaseInput: UsageSummaryInput = forced
           ? { ...baseInput, awaitRefresh: true }
           : {
               ...baseInput,
@@ -2009,30 +2248,40 @@ export function createServerEnvironmentAtoms<R, E>(
             };
         const settled = (summary: UsageSummary) =>
           !summary.sources.some((source) => source.refreshing === true);
-        const read = request(WS_METHODS.serverGetUsageSummary, readInput).pipe(
-          Effect.filterOrElse(settled, (summary) =>
-            emit(summary).pipe(
-              Effect.andThen(request(WS_METHODS.serverGetUsageSummary, followUpInput)),
-              Effect.catch((error) =>
-                Effect.logWarning("Could not refresh slow usage sources.").pipe(
-                  Effect.annotateLogs({ ...safeErrorLogAttributes(error) }),
-                  Effect.as(summary),
-                ),
-              ),
+        let base: UsageSummary | null = Option.getOrNull(previous);
+        if (base === null && !forced) {
+          const provisional = yield* request(WS_METHODS.serverGetUsageSummary, {
+            ...input,
+            provisional: true,
+          }).pipe(Effect.option);
+          if (Option.isSome(provisional)) {
+            if (settled(provisional.value)) return provisional.value;
+            yield* emit(provisional.value);
+            base = provisional.value;
+          }
+        }
+        const readInput: UsageSummaryInput =
+          readBaseInput.ifRevision !== undefined || base?.revision === undefined
+            ? readBaseInput
+            : { ...readBaseInput, ifRevision: base.revision };
+        const summary = hydrateUsageSummary(
+          yield* request(WS_METHODS.serverGetUsageSummary, readInput),
+          base,
+        );
+        if (settled(summary)) return summary;
+        yield* emit(summary);
+        const refreshInput: UsageSummaryInput =
+          followUpBaseInput.ifRevision !== undefined || summary.revision === undefined
+            ? followUpBaseInput
+            : { ...followUpBaseInput, ifRevision: summary.revision };
+        return yield* request(WS_METHODS.serverGetUsageSummary, refreshInput).pipe(
+          Effect.map((reply) => hydrateUsageSummary(reply, summary)),
+          Effect.catch((error) =>
+            Effect.logWarning("Could not refresh slow usage sources.").pipe(
+              Effect.annotateLogs({ ...safeErrorLogAttributes(error) }),
+              Effect.as(summary),
             ),
           ),
-        );
-        if (Option.isSome(previous) || forced) return yield* read;
-        return yield* request(WS_METHODS.serverGetUsageSummary, {
-          ...input,
-          provisional: true,
-        }).pipe(
-          Effect.matchEffect({
-            // The saved answer only speeds things up; without it the plain read still answers.
-            onFailure: () => read,
-            onSuccess: (saved) =>
-              settled(saved) ? Effect.succeed(saved) : emit(saved).pipe(Effect.andThen(read)),
-          }),
         );
       }),
     }),
@@ -2047,6 +2296,23 @@ export function createServerEnvironmentAtoms<R, E>(
       staleTimeMs: 5_000,
       refreshIntervalMs: 5_000,
       idleTtlMs: 0,
+      execute: (input, _emit, previous) => {
+        const sinceTimestamp = diagnosticsHistorySinceTimestamp(previous, input);
+        return request(
+          WS_METHODS.serverGetResourceTelemetryHistory,
+          sinceTimestamp === undefined ? input : { ...input, sinceTimestamp },
+        ).pipe(
+          Effect.flatMap((incoming) => {
+            if (incoming.incremental !== true) {
+              return Effect.succeed(incoming);
+            }
+            const merged = mergeIncrementalDiagnosticsBuckets(previous, incoming);
+            return merged !== null
+              ? Effect.succeed({ ...incoming, buckets: merged, incremental: false })
+              : request(WS_METHODS.serverGetResourceTelemetryHistory, input);
+          }),
+        );
+      },
     }),
     searchAcpRegistry: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:server:acp-registry:search",

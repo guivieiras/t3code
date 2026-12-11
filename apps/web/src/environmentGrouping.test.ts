@@ -4,7 +4,7 @@ import { deriveLogicalProjectKeyFromSettings } from "@t3tools/client-runtime/sta
 import {
   buildSidebarProjectPickerEntries,
   buildSidebarProjectSnapshots,
-  isProjectHiddenBySidebarFilter,
+  resolveSidebarProjectScope,
 } from "./sidebarProjectGrouping";
 import type { Project } from "./types";
 
@@ -180,13 +180,24 @@ describe("environment grouping", () => {
     const projects = [local, remote, other];
     const sharedKey = deriveLogicalProjectKeyFromSettings(local, defaultGroupingSettings);
     const otherKey = deriveLogicalProjectKeyFromSettings(other, defaultGroupingSettings);
-    const hidden = (hiddenKeys: string[], project: Project) =>
-      isProjectHiddenBySidebarFilter({
-        projects,
+    const groups = buildSidebarProjectSnapshots({
+      projects,
+      settings: defaultGroupingSettings,
+      primaryEnvironmentId,
+      resolveEnvironmentLabel: () => null,
+    });
+    const hidden = (keys: string[], project: Project) => {
+      const { scopedProjectKeys } = resolveSidebarProjectScope({
+        groups,
+        mode: "hide",
+        keys,
         settings: defaultGroupingSettings,
-        hiddenKeys,
-        projectRef: { environmentId: project.environmentId, projectId: project.id },
       });
+      return (
+        scopedProjectKeys !== null &&
+        !scopedProjectKeys.has(`${project.environmentId}:${project.id}`)
+      );
+    };
 
     expect(hidden([sharedKey], local)).toBe(true);
     expect(hidden([sharedKey], remote)).toBe(true);

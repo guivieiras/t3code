@@ -1793,11 +1793,6 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
       title: m(action.title),
     });
     const quickTail: MenuAction[] = [
-      {
-        id: "new-thread-on-branch",
-        title: thread.branch ? getThreadListNewBranchMenuTitle(thread.branch, m) : gt`New thread`,
-        image: "plus",
-      },
       ...(onStartMultiSelect
         ? [
             {
@@ -1861,6 +1856,11 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     ];
     const archiveAction = localized(LEGACY_MENU_ACTIONS[0]!);
     const shared = {
+      newThread: {
+        id: "new-thread-on-branch",
+        title: thread.branch ? getThreadListNewBranchMenuTitle(thread.branch, m) : gt`New thread`,
+        image: "plus",
+      } satisfies MenuAction,
       secondary: groupsUnderMore ? [...secondaryMetaItems, ...groupMenuItems] : secondaryMetaItems,
       handOff: handOffActions,
     };

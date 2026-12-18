@@ -151,7 +151,6 @@ import {
   type ThreadListStatus,
 } from "./threadList";
 import { QueuedMessageIcon } from "./queued-message-icon";
-import { shouldFadeThreadRow } from "./thread-row-emphasis";
 import { ThreadSearchMatchExcerpt } from "./thread-search-match";
 import {
   ThreadHostPressureIcon,
@@ -270,7 +269,6 @@ const STATUS_ICON_SIZE = Platform.OS === "android" ? (13 * 24) / 20 : 13;
 const WOKE_ICON_SIZE = Platform.OS === "android" ? (13 * 24) / 18 : 13;
 /** A row whose environment is checking in, so its content can be out of date. */
 const SYNC_DIMMED_STYLE = { opacity: 0.76 } as const;
-const FADED_CARD_STYLE = { opacity: 0.55 } as const;
 const DONE_STATUS_LABEL: StatusLabel = {
   label: msg({ context: "thread status, turn finished" })`Done`,
   icon: "checkmark.circle.fill",
@@ -1493,13 +1491,11 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     isActive: false,
     isSelected: selected,
   });
-  const fadeCard = shouldFadeThreadRow({ status, selected });
   const livePendingSync = useAtomValue(
     threadEnvironment.pendingSyncAtom(thread.environmentId),
     (threads) => threads.has(thread.id),
   );
   const pendingSync = !props.preview && livePendingSync;
-  // Busy rows already fade, and rows that ask for something or wait to send stay clear.
   const syncDimmed = syncing && status === "ready" && !pendingSync;
   const isRegeneratingTitle = thread.titleRegeneration != null;
   const backgroundWorkLabel = presentUnawaitedBackgroundWork(thread.pendingBackgroundTasks, m);
@@ -2174,18 +2170,9 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
         : gt`Opens the thread. Swipe left for ${{ actions: [primaryAction.label, secondaryAction?.label].filter(Boolean).join(", ") }}.`;
 
   const projectIconFallbacks = props.projectIconFallbacks ?? [];
-  const muteTitle =
-    status === "ready" &&
-    recede &&
-    !multiSelected &&
-    !syncing &&
-    !pendingSync &&
-    !isRegeneratingTitle;
   const titleColor = selected
     ? selectedThreadRowColors.foregroundClassName
-    : muteTitle
-      ? rowAppearance.mutedForegroundClassName
-      : rowAppearance.foregroundClassName;
+    : rowAppearance.foregroundClassName;
   const rowItemContent: ThreadRowItemContent = {
     environmentId: thread.environmentId,
     title: thread.title,
@@ -2368,14 +2355,12 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     />
   );
 
-  // Keep one View around ThreadRowLines so sync/busy opacity changes do not remount its subtree mid-tap.
+  // Keep one View around ThreadRowLines so sync opacity changes do not remount its subtree mid-tap.
   const dimmedCardContent = (
-    <View style={fadeCard ? FADED_CARD_STYLE : syncDimmed ? SYNC_DIMMED_STYLE : undefined}>
-      {cardContent}
-    </View>
+    <View style={syncDimmed ? SYNC_DIMMED_STYLE : undefined}>{cardContent}</View>
   );
 
-  const fadedCardContent = props.outline ? (
+  const outlinedCardContent = props.outline ? (
     <View>
       <View className="pl-2" style={{ marginLeft: metrics.projectIconSize }}>
         {dimmedCardContent}
@@ -2392,10 +2377,10 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     selectionMode && !replacesProjectIcon ? (
       <View className="flex-row items-start gap-3">
         {selectionCheckbox}
-        <View className="min-w-0 flex-1">{fadedCardContent}</View>
+        <View className="min-w-0 flex-1">{outlinedCardContent}</View>
       </View>
     ) : (
-      fadedCardContent
+      outlinedCardContent
     );
 
   const showsSlimIssues =
@@ -2576,7 +2561,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
                 "text-base",
                 inFolder && !recede && "font-t3-medium",
                 inFolder || selected ? titleColor : rowAppearance.mutedForegroundClassName,
-                (isRegeneratingTitle || (inFolder && fadeCard)) && "opacity-55",
+                isRegeneratingTitle && "opacity-55",
               )}
               numberOfLines={1}
             >
@@ -2631,11 +2616,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
           {props.hasQueuedMessages ? <QueuedMessageIcon selected={selected} /> : null}
           {backgroundWorkLabel ? <BackgroundWorkIcon selected={selected} /> : null}
           {inFolder && statusNode ? (
-            fadeCard ? (
-              <View className="opacity-55">{statusNode}</View>
-            ) : (
-              statusNode
-            )
+            statusNode
           ) : !pendingSync && snoozedRow && snoozeWakeLabelText !== undefined ? (
             <View className="flex-row items-center gap-1">
               <SymbolView

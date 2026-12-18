@@ -292,7 +292,6 @@ const OPACITY_FULL_STYLE = { opacity: 1 } as const;
 const OPACITY_DIM_STYLE = { opacity: 0.55 } as const;
 /** A row whose environment is checking in. */
 const OPACITY_SYNC_STYLE = { opacity: 0.76 } as const;
-const FADE_OPACITY = 0.55;
 const SLIM_ICON_OPACITY = 0.4;
 const SLIM_WAKE_LAYOUT = {
   flexDirection: "row" as const,
@@ -571,13 +570,13 @@ function preloadRowIcons(theme: Theme, tone: ThreadRowTone) {
 }
 
 type StatusThread = Parameters<typeof resolveThreadListRowStatus>[0] &
-  Pick<EnvironmentThreadShell, "goal" | "runtime" | "titleRegeneration">;
+  Pick<EnvironmentThreadShell, "goal" | "runtime">;
 
 /** What a card shows of its thread's state; the list row and the Thread rows preview share it. */
 function threadCardStatus(
   thread: StatusThread,
   wokeAt: string | null,
-  { selected, syncing = false, multiSelected }: CardContext,
+  { selected, syncing = false }: CardContext,
 ) {
   const status = resolveThreadListRowStatus(thread);
   const isUnread = status === "ready" && threadHasUnseenCompletion(thread);
@@ -606,15 +605,6 @@ function threadCardStatus(
         : resolveThreadWorkingStartedAt(thread),
     showsTimer: busy,
     recede,
-    muteTitle:
-      status === "ready" &&
-      recede &&
-      !multiSelected &&
-      !syncing &&
-      thread.titleRegeneration == null,
-    // The card dims while its thread is busy.
-    fade: busy && !selected,
-    // Busy rows already fade, and rows that ask for something stay clear.
     syncDimmed: syncing && status === "ready",
   };
 }
@@ -623,7 +613,6 @@ function Duration(props: {
   readonly environmentId: EnvironmentId;
   readonly startedAt: string | null;
   readonly color: string;
-  readonly style?: { readonly opacity: number };
 }) {
   const m = useMessages();
   const startedAtMs = Date.parse(props.startedAt ?? "");
@@ -633,7 +622,7 @@ function Duration(props: {
   );
   if (!active) return null;
   return (
-    <Text fontSize={13} fontWeight="bold" color={props.color} style={props.style}>
+    <Text fontSize={13} fontWeight="bold" color={props.color}>
       {formatWorkingDurationLabel(shownMs, m)}
     </Text>
   );
@@ -645,7 +634,6 @@ function SearchMatchExcerpt(props: {
   readonly query: string;
   readonly fontSize: number;
   readonly tone: ThreadRowTone;
-  readonly style?: { readonly opacity: number };
 }) {
   const theme = useTheme();
   const m = useMessages();
@@ -665,7 +653,6 @@ function SearchMatchExcerpt(props: {
         // The segments of a snippet meet at spaces, and core-text gives a trailing space no width.
         iosRenderer="label"
         layout={{ flexShrink: 0 }}
-        style={props.style}
       >
         {isUser
           ? m(msg({ context: "label before a search snippet the user wrote" })`You:`)
@@ -680,7 +667,6 @@ function SearchMatchExcerpt(props: {
           numberOfLines={1}
           iosRenderer="label"
           layout={{ flexShrink: part.highlighted ? 0 : 1 }}
-          style={props.style}
         >
           {part.text}
         </Text>
@@ -729,7 +715,7 @@ type CardContext = Pick<
   | "rowLayout"
   | "selected"
   | "syncing"
-> & { readonly multiSelected?: boolean };
+>;
 
 type ThreadPrBadge = NonNullable<ReturnType<typeof threadPrBadge>>;
 
@@ -836,8 +822,6 @@ export function threadCardLines(props: ThreadCardProps, theme: Theme, m: Message
   const pr = threadPrBadge(thread);
   const outline = props.outline;
   const provider = threadCardProvider(thread, context);
-  const fadeOpacity = card.fade ? FADE_OPACITY : 1;
-  const fadeStyle = card.fade ? OPACITY_DIM_STYLE : OPACITY_FULL_STYLE;
   const hostPressure = live?.hostPressure ?? null;
   const project = context.project;
   const tone = props.tone ?? themeRowStyles(theme).screenTone;
@@ -851,11 +835,9 @@ export function threadCardLines(props: ThreadCardProps, theme: Theme, m: Message
         tone,
         environmentId: thread.environmentId,
         title: thread.title,
-        titleColor: card.muteTitle ? tone.muted : tone.foreground,
         titleDimmed: thread.titleRegeneration != null,
         searchQuery: context.titleQuery,
         recede: card.recede,
-        fade: card.fade,
         project:
           project === null
             ? null
@@ -898,15 +880,8 @@ export function threadCardLines(props: ThreadCardProps, theme: Theme, m: Message
               name={card.showsWoke ? "alarm.fill" : card.entry!.icon}
               size={13}
               color={statusColor}
-              opacity={fadeOpacity}
             />
-            <Text
-              fontSize={13}
-              fontWeight="bold"
-              color={statusColor}
-              layout={MARGIN_LEFT_4_LAYOUT}
-              style={fadeStyle}
-            >
+            <Text fontSize={13} fontWeight="bold" color={statusColor} layout={MARGIN_LEFT_4_LAYOUT}>
               {card.showsWoke
                 ? m(msg({ context: "thread came back from snooze" })`Woke`)
                 : m(card.entry!.label)}
@@ -917,7 +892,6 @@ export function threadCardLines(props: ThreadCardProps, theme: Theme, m: Message
                   environmentId={thread.environmentId}
                   startedAt={card.timerStartedAt}
                   color={statusColor}
-                  style={fadeStyle}
                 />
               </View>
             ) : null}
@@ -928,15 +902,12 @@ export function threadCardLines(props: ThreadCardProps, theme: Theme, m: Message
         props.hasQueuedMessages || props.pinned || hostPressure !== null ? (
           <>
             {props.hasQueuedMessages ? (
-              <Icon name="tray.and.arrow.up" size={12} color={tone.muted} opacity={fadeOpacity} />
+              <Icon name="tray.and.arrow.up" size={12} color={tone.muted} />
             ) : null}
-            {props.pinned ? (
-              <Icon name="pin" size={11} color={tone.muted} opacity={fadeOpacity} />
-            ) : null}
+            {props.pinned ? <Icon name="pin" size={11} color={tone.muted} /> : null}
             {hostPressure === null ? null : (
               <ThreadHostPressureIcon
                 note={hostPressure}
-                opacity={fadeOpacity}
                 {...(tone.status === null ? {} : { color: tone.status })}
               />
             )}
@@ -952,7 +923,6 @@ export function threadCardLines(props: ThreadCardProps, theme: Theme, m: Message
               query={context.searchQuery}
               fontSize={13}
               tone={tone}
-              style={fadeStyle}
             />
           </View>
         )
@@ -974,8 +944,6 @@ function renderStatusControl(input: {
   const hasStatus = card.showsWoke || card.entry !== undefined;
   const color =
     tone.status ?? (card.showsWoke ? theme.working : (card.entry?.color(theme) ?? tone.time));
-  const fadeOpacity = card.fade ? FADE_OPACITY : 1;
-  const fadeStyle = card.fade ? OPACITY_DIM_STYLE : OPACITY_FULL_STYLE;
   return (
     <Pressable
       isUserInteractionEnabled={card.showsWoke}
@@ -988,14 +956,12 @@ function renderStatusControl(input: {
         name={card.showsWoke ? "alarm.fill" : (card.entry?.icon ?? "")}
         size={hasStatus ? 13 : 0}
         color={color}
-        opacity={fadeOpacity}
       />
       <Text
         fontSize={13}
         fontWeight={hasStatus ? "bold" : "regular"}
         color={color}
         layout={hasStatus ? MARGIN_LEFT_4_LAYOUT : undefined}
-        style={fadeStyle}
       >
         {card.showsWoke
           ? m(msg({ context: "thread came back from snooze" })`Woke`)
@@ -1009,7 +975,6 @@ function renderStatusControl(input: {
             environmentId={input.environmentId}
             startedAt={card.timerStartedAt}
             color={color}
-            style={fadeStyle}
           />
         </View>
       ) : null}
@@ -1031,8 +996,6 @@ function defaultThreadCard(
   const cardTitleParts = searchTitleParts(thread.title, context.titleQuery);
   const pr = threadPrBadge(thread);
   const provider = threadCardProvider(thread, context);
-  const fadeOpacity = card.fade ? FADE_OPACITY : 1;
-  const fadeStyle = card.fade ? OPACITY_DIM_STYLE : OPACITY_FULL_STYLE;
   const project = context.project;
   const tone = props.tone ?? themeRowStyles(theme).screenTone;
   const error = threadCardError(thread, card.status, theme, tone);
@@ -1049,7 +1012,6 @@ function defaultThreadCard(
                 faviconPath={project.faviconPath}
                 projectIcon={project.projectIcon}
                 size={PROJECT_ICON_SIZE}
-                opacity={fadeOpacity}
                 {...(context.projectIconFallbacks === undefined
                   ? {}
                   : { fallbackProjects: context.projectIconFallbacks })}
@@ -1062,12 +1024,10 @@ function defaultThreadCard(
             fontSize={16}
             lineHeight={TITLE_LINE_HEIGHT}
             fontWeight={card.recede ? "regular" : "medium"}
-            color={card.muteTitle ? tone.muted : tone.foreground}
+            color={tone.foreground}
             numberOfLines={2}
             layout={CARD_TITLE_LAYOUT}
-            style={
-              card.fade || thread.titleRegeneration != null ? OPACITY_DIM_STYLE : OPACITY_FULL_STYLE
-            }
+            style={thread.titleRegeneration != null ? OPACITY_DIM_STYLE : OPACITY_FULL_STYLE}
           >
             {thread.title}
           </Text>
@@ -1075,26 +1035,19 @@ function defaultThreadCard(
           <View layout={FLEX_ONE_LAYOUT}>
             <HighlightedTitle
               parts={cardTitleParts}
-              color={card.muteTitle ? tone.muted : tone.foreground}
-              style={
-                card.fade || thread.titleRegeneration != null
-                  ? OPACITY_DIM_STYLE
-                  : OPACITY_FULL_STYLE
-              }
+              color={tone.foreground}
+              style={thread.titleRegeneration != null ? OPACITY_DIM_STYLE : OPACITY_FULL_STYLE}
             />
           </View>
         )}
         <View layout={STATUS_CLUSTER_LAYOUT}>
           {props.hasQueuedMessages ? (
-            <Icon name="tray.and.arrow.up" size={12} color={tone.muted} opacity={fadeOpacity} />
+            <Icon name="tray.and.arrow.up" size={12} color={tone.muted} />
           ) : null}
-          {props.pinned ? (
-            <Icon name="pin" size={11} color={tone.muted} opacity={fadeOpacity} />
-          ) : null}
+          {props.pinned ? <Icon name="pin" size={11} color={tone.muted} /> : null}
           {live.hostPressure === null ? null : (
             <ThreadHostPressureIcon
               note={live.hostPressure}
-              opacity={fadeOpacity}
               {...(tone.status === null ? {} : { color: tone.status })}
             />
           )}
@@ -1116,7 +1069,6 @@ function defaultThreadCard(
             query={context.searchQuery}
             fontSize={13}
             tone={tone}
-            style={fadeStyle}
           />
         </View>
       )}
@@ -1128,7 +1080,6 @@ function defaultThreadCard(
             numberOfLines={1}
             iosRenderer="core-text"
             layout={FLEX_ONE_LAYOUT}
-            style={fadeStyle}
           >
             {error.text}
           </Text>
@@ -1139,7 +1090,6 @@ function defaultThreadCard(
                 name={ENVIRONMENT_MACHINE_SYMBOLS[context.machine]}
                 size={13}
                 color={tone.tertiary}
-                opacity={fadeOpacity}
               />
             )}
             <Text
@@ -1148,7 +1098,6 @@ function defaultThreadCard(
               numberOfLines={1}
               iosRenderer="core-text"
               layout={FLEX_SHRINK_ONE_LAYOUT}
-              style={fadeStyle}
             >
               {context.environmentLabel}
             </Text>
@@ -1167,13 +1116,8 @@ function defaultThreadCard(
             name={pr === null ? "" : pr.icon}
             size={pr === null ? 0 : 12}
             color={pr === null ? theme.muted : prColor(theme, pr)}
-            opacity={fadeOpacity}
           />
-          <Text
-            fontSize={13}
-            color={pr === null ? theme.muted : prColor(theme, pr)}
-            style={fadeStyle}
-          >
+          <Text fontSize={13} color={pr === null ? theme.muted : prColor(theme, pr)}>
             {pr === null ? "" : pr.label}
           </Text>
         </Pressable>
@@ -1186,7 +1130,7 @@ function defaultThreadCard(
                 key={index}
                 layout={HISTORY_ICON_LAYOUT}
               >
-                <ProviderIcon driver={driver} size={12} opacity={0.3 * fadeOpacity} />
+                <ProviderIcon driver={driver} size={12} opacity={0.3} />
               </View>
             ))}
             <ProviderInstanceIcon
@@ -1196,7 +1140,6 @@ function defaultThreadCard(
               displayName={provider.instance.displayName}
               accentColor={provider.instance.accentColor}
               showBadge={provider.instance.showBadge}
-              opacity={fadeOpacity}
             />
             {provider.nameLabel === null ? null : (
               <Text
@@ -1206,7 +1149,6 @@ function defaultThreadCard(
                 iosRenderer="core-text"
                 ellipsizeMode="tail"
                 layout={PROVIDER_NAME_LAYOUT}
-                style={fadeStyle}
               >
                 {provider.nameLabel}
               </Text>
@@ -1750,22 +1692,18 @@ function ThreadListRowView(props: ThreadRowData) {
               fontSize={16}
               lineHeight={TITLE_LINE_HEIGHT}
               fontWeight={inFolder && !folderCard?.recede ? "medium" : "regular"}
-              color={
-                tone.status ?? (inFolder && !folderCard?.muteTitle ? tone.foreground : tone.muted)
-              }
+              color={tone.status ?? (inFolder ? tone.foreground : tone.muted)}
               numberOfLines={1}
               iosRenderer="core-text"
-              style={regenerating || folderCard?.fade ? OPACITY_DIM_STYLE : OPACITY_FULL_STYLE}
+              style={regenerating ? OPACITY_DIM_STYLE : OPACITY_FULL_STYLE}
             >
               {thread.title}
             </Text>
           ) : (
             <HighlightedTitle
               parts={folderTitleParts}
-              color={
-                tone.status ?? (inFolder && !folderCard?.muteTitle ? tone.foreground : tone.muted)
-              }
-              style={regenerating || folderCard?.fade ? OPACITY_DIM_STYLE : OPACITY_FULL_STYLE}
+              color={tone.status ?? (inFolder ? tone.foreground : tone.muted)}
+              style={regenerating ? OPACITY_DIM_STYLE : OPACITY_FULL_STYLE}
             />
           )}
           {context.searchMatch === undefined ? null : (

@@ -10,7 +10,7 @@ import { msg, useGT, useMessages } from "gt-react";
 import { useEffect, useState } from "react";
 
 import { isElectron } from "../../env";
-import { m } from "../../i18n/messages";
+import type { MessageResolver } from "../../i18n/messages";
 import { useEnvironments } from "../../state/environments";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { webPushStatus, webPushSubscribe, webPushUnsubscribe } from "../../state/webPush";
@@ -30,7 +30,7 @@ function unwrap<A, E>(result: AtomCommandResult<A, E>): A {
   return result.value;
 }
 
-function messageOf(cause: unknown): string {
+function messageOf(cause: unknown, m: MessageResolver): string {
   return cause instanceof Error
     ? cause.message
     : m(msg("Unable to update notifications. Please try again."));
@@ -55,12 +55,16 @@ async function readStatus(commands: WebPushCommands, environmentId: EnvironmentI
   );
 }
 
-async function enableNotifications(commands: WebPushCommands, environmentId: EnvironmentId) {
+async function enableNotifications(
+  commands: WebPushCommands,
+  environmentId: EnvironmentId,
+  m: MessageResolver,
+) {
   // Ask before any server round trip: Safari only prompts from a direct tap.
   const permission = await Notification.requestPermission();
   if (permission !== "granted") throw new Error(m(msg("Notification permission was not granted.")));
   const current = unwrap(await commands.getStatus({ environmentId, input: { endpoint: null } }));
-  const subscription = await subscribeToNotifications(environmentId, current.publicKey);
+  const subscription = await subscribeToNotifications(environmentId, current.publicKey, m);
   const decoded = decodeSubscription(subscription.toJSON());
   if (Option.isNone(decoded)) {
     await subscription.unsubscribe();
@@ -123,20 +127,20 @@ function EnvironmentPushNotifications({
       },
       (cause: unknown) => {
         if (disposed) return;
-        setError(messageOf(cause));
+        setError(messageOf(cause, resolve));
         setBusy(false);
       },
     );
     return () => {
       disposed = true;
     };
-  }, [commands, environmentId, unavailable]);
+  }, [commands, environmentId, unavailable, resolve]);
 
   const toggle = (enable: boolean) => {
     setBusy(true);
     setError(null);
     (enable
-      ? enableNotifications(commands, environmentId)
+      ? enableNotifications(commands, environmentId, resolve)
       : disableNotifications(commands, environmentId, status)
     ).then(
       (next) => {
@@ -144,7 +148,7 @@ function EnvironmentPushNotifications({
         setBusy(false);
       },
       (cause: unknown) => {
-        setError(messageOf(cause));
+        setError(messageOf(cause, resolve));
         setBusy(false);
       },
     );

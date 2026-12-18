@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - runs the static service worker source in a VM.
+// oxlint-disable effecttsgo/node-builtin-import -- runs the static service worker source in a VM.
 import * as NodeFS from "node:fs";
 import * as NodeVM from "node:vm";
 import { expect, it, vi } from "vite-plus/test";

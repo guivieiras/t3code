@@ -74,13 +74,20 @@ const encodePayload = Schema.encodeSync(Schema.fromJsonString(WebPushPayload));
 
 const storageError = (cause: unknown) => new WebPushError({ reason: "storage", cause });
 
-export const make = Effect.gen(function* () {
+export const make = Effect.fnUntraced(function* ({
+  streamDomainEvents,
+  getThreadShell,
+  getProject,
+  getEnvironmentId,
+}: {
+  readonly streamDomainEvents: ThreadManagement.ThreadManagementService["Service"]["streamDomainEvents"];
+  readonly getThreadShell: ThreadManagement.ThreadManagementService["Service"]["getThreadShell"];
+  readonly getProject: ProjectService.ProjectService["Service"]["getById"];
+  readonly getEnvironmentId: ServerEnvironment.ServerEnvironment["Service"]["getEnvironmentId"];
+}) {
   const sql = yield* SqlClient.SqlClient;
   const secrets = yield* ServerSecretStore.ServerSecretStore;
   const transport = yield* WebPushTransport.WebPushTransport;
-  const threads = yield* ThreadManagement.ThreadManagementService;
-  const projects = yield* ProjectService.ProjectService;
-  const serverEnvironment = yield* ServerEnvironment.ServerEnvironment;
 
   // Owned outside the shared migration ledger, where a fork's id would collide with upstream's.
   // Databases that ran the fork's 053_WebPushNotifications already hold these exact tables.
@@ -193,7 +200,7 @@ export const make = Effect.gen(function* () {
     function* (threadId: ThreadId, run: CompletedRun) {
       const anySubscription = yield* sql`SELECT 1 FROM web_push_subscriptions LIMIT 1`;
       if (anySubscription.length === 0 || run.completedAt === null) return;
-      const thread = yield* threads.getThreadShell(threadId);
+      const thread = yield* getThreadShell(threadId);
       heldByBackgroundWork.delete(threadId);
       if (thread === null || thread.archivedAt !== null || thread.latestRunId !== run.id) return;
       // As for T3 Connect alerts: a run that completes while its thread is snoozed stays silent.
@@ -208,9 +215,9 @@ export const make = Effect.gen(function* () {
         heldByBackgroundWork.set(threadId, run);
         return;
       }
-      const project = yield* projects.getById(thread.projectId);
+      const project = yield* getProject(thread.projectId);
       if (Option.isNone(project)) return;
-      const environmentId = yield* serverEnvironment.getEnvironmentId;
+      const environmentId = yield* getEnvironmentId;
       const state = projectThreadAwarenessV2({ environmentId, project: project.value, thread });
       if (state?.phase !== "completed") return;
       const recipients = yield* claimRecipients(
@@ -282,7 +289,7 @@ export const make = Effect.gen(function* () {
         Effect.sleep(COMPLETION_GRACE).pipe(Effect.andThen(worker.enqueue({ threadId, run }))),
       ).pipe(Effect.asVoid);
     yield* forkParked(
-      Stream.runForEach(threads.streamDomainEvents, (event) => {
+      Stream.runForEach(streamDomainEvents, (event) => {
         if (event.type === "run.updated" && event.payload.status === "completed") {
           return schedule(event.threadId, event.payload);
         }
@@ -299,4 +306,17 @@ export const make = Effect.gen(function* () {
   return WebPushNotifications.of({ status, subscribe, unsubscribe, start, drain: worker.drain });
 });
 
-export const layer = Layer.effect(WebPushNotifications, make);
+export const layer = Layer.effect(
+  WebPushNotifications,
+  Effect.gen(function* () {
+    const threads = yield* ThreadManagement.ThreadManagementService;
+    const projects = yield* ProjectService.ProjectService;
+    const serverEnvironment = yield* ServerEnvironment.ServerEnvironment;
+    return yield* make({
+      streamDomainEvents: threads.streamDomainEvents,
+      getThreadShell: threads.getThreadShell,
+      getProject: projects.getById,
+      getEnvironmentId: serverEnvironment.getEnvironmentId,
+    });
+  }),
+);

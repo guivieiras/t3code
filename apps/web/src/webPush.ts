@@ -1,14 +1,14 @@
 import type { EnvironmentId } from "@t3tools/contracts";
 import { msg } from "gt-react";
 
-import { m, type MessageResolver } from "./i18n/messages";
+import type { MessageResolver } from "./i18n/messages";
 
 function notificationScope(environmentId: EnvironmentId): string {
   return `/web-push/${encodeURIComponent(environmentId)}/`;
 }
 
 /** Why this browser cannot receive push notifications, or null when it can. */
-export function notificationAvailability(resolve: MessageResolver = m): string | null {
+export function notificationAvailability(resolve: MessageResolver): string | null {
   if (window.location.protocol !== "https:" || !window.isSecureContext) {
     return resolve(msg("Open T3 Code from a trusted HTTPS address to turn on push notifications."));
   }
@@ -48,7 +48,11 @@ function sameKey(subscription: PushSubscription, key: Uint8Array): boolean {
 }
 
 /** Each environment signs pushes with its own key, so it needs its own registration. */
-export async function subscribeToNotifications(environmentId: EnvironmentId, publicKey: string) {
+export async function subscribeToNotifications(
+  environmentId: EnvironmentId,
+  publicKey: string,
+  m: MessageResolver,
+) {
   const registration = await navigator.serviceWorker.register("/web-push-sw.js", {
     scope: notificationScope(environmentId),
   });

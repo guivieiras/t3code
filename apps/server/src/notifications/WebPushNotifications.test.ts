@@ -32,10 +32,7 @@ import * as TestClock from "effect/testing/TestClock";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
-import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
-import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import authMigration from "../persistence/Migrations/031_AuthAuthorizationScopes.ts";
-import * as ProjectService from "../project/ProjectService.ts";
 import * as WebPushNotifications from "./WebPushNotifications.ts";
 import * as WebPushTransport from "./WebPushTransport.ts";
 
@@ -140,35 +137,24 @@ const fixture = Effect.gen(function* () {
   const startServer = Effect.gen(function* () {
     const events = yield* Queue.unbounded<OrchestrationV2DomainEvent>();
     const pulls = yield* Queue.unbounded<void>();
-    const notifications = yield* WebPushNotifications.make.pipe(
-      Effect.provideService(WebPushTransport.WebPushTransport, transport),
-      Effect.provide(
-        Layer.mergeAll(
-          Layer.mock(ThreadManagement.ThreadManagementService)({
-            getThreadShell: () => Ref.get(currentShell),
-            streamDomainEvents: Stream.fromEffectRepeat(
-              Queue.offer(pulls, undefined).pipe(Effect.andThen(Queue.take(events))),
-            ),
-          }),
-          Layer.mock(ProjectService.ProjectService)({
-            getById: () =>
-              Effect.succeedSome({
-                id: projectId,
-                title: "T3",
-                workspaceRoot: "/workspace",
-                defaultModelSelection: null,
-                scripts: [],
-                createdAt: "1970-01-01T00:00:00.000Z",
-                updatedAt: "1970-01-01T00:00:00.000Z",
-                deletedAt: null,
-              }),
-          }),
-          Layer.mock(ServerEnvironment.ServerEnvironment)({
-            getEnvironmentId: Effect.succeed(environmentId),
-          }),
-        ),
+    const notifications = yield* WebPushNotifications.make({
+      getThreadShell: () => Ref.get(currentShell),
+      streamDomainEvents: Stream.fromEffectRepeat(
+        Queue.offer(pulls, undefined).pipe(Effect.andThen(Queue.take(events))),
       ),
-    );
+      getProject: () =>
+        Effect.succeedSome({
+          id: projectId,
+          title: "T3",
+          workspaceRoot: "/workspace",
+          defaultModelSelection: null,
+          scripts: [],
+          createdAt: "1970-01-01T00:00:00.000Z",
+          updatedAt: "1970-01-01T00:00:00.000Z",
+          deletedAt: null,
+        }),
+      getEnvironmentId: Effect.succeed(environmentId),
+    }).pipe(Effect.provideService(WebPushTransport.WebPushTransport, transport));
     yield* notifications.start();
     yield* Queue.take(pulls);
     /** Delivers an event and waits until the listener has handled it. */

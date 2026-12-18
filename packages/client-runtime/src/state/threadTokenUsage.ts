@@ -4,7 +4,7 @@ import type {
 } from "@t3tools/contracts";
 import { formatUsd } from "@t3tools/shared/usageFormat";
 import * as DateTime from "effect/DateTime";
-import { mFallback, msg } from "gt-i18n";
+import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
 /** Changes when another provider turn finishes, which is when the thread's totals can change. */
@@ -41,7 +41,7 @@ export function threadTokenUsageCost(usage: OrchestrationV2ThreadTokenUsage): nu
 /** One row per token type; cache writes and reasoning appear only for providers that report them. */
 export function threadTokenUsageRows(
   usage: OrchestrationV2ThreadTokenUsage,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): ReadonlyArray<ThreadTokenUsageRow> {
   const cost = usage.cost ?? null;
   const rows: Array<ThreadTokenUsageRow> = [

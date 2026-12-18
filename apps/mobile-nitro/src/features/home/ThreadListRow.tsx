@@ -292,6 +292,7 @@ const OPACITY_FULL_STYLE = { opacity: 1 } as const;
 const OPACITY_DIM_STYLE = { opacity: 0.55 } as const;
 /** A row whose environment is checking in. */
 const OPACITY_SYNC_STYLE = { opacity: 0.76 } as const;
+const OPACITY_WORKING_STYLE = { opacity: 0.85 } as const;
 const SLIM_ICON_OPACITY = 0.4;
 const SLIM_WAKE_LAYOUT = {
   flexDirection: "row" as const,
@@ -605,7 +606,6 @@ function threadCardStatus(
         : resolveThreadWorkingStartedAt(thread),
     showsTimer: busy,
     recede,
-    syncDimmed: syncing && status === "ready",
   };
 }
 
@@ -1578,10 +1578,15 @@ function ThreadListRowView(props: ThreadRowData) {
   preloadRowIcons(theme, tone);
   const inFolder = variant === "folder";
   const folderCard = inFolder ? threadCardStatus(thread, item.item.wokeAt, context) : null;
-  const syncDimmed =
-    context.syncing === true &&
-    (folderCard?.syncDimmed ?? resolveThreadListRowStatus(thread) === "ready");
-  const syncStyle = syncDimmed ? OPACITY_SYNC_STYLE : OPACITY_FULL_STYLE;
+  const status = folderCard?.status ?? resolveThreadListRowStatus(thread);
+  let contentStyle;
+  if (context.syncing && status === "ready") {
+    contentStyle = OPACITY_SYNC_STYLE;
+  } else if (status === "working" && !rowSelected) {
+    contentStyle = OPACITY_WORKING_STYLE;
+  } else {
+    contentStyle = OPACITY_FULL_STYLE;
+  }
   const usesCustomLayout =
     variant === "card" &&
     !isDefaultSidebarRowLayout(context.rowLayout, MOBILE_DEFAULT_STORED_LAYOUT);
@@ -1663,7 +1668,7 @@ function ThreadListRowView(props: ThreadRowData) {
               ? SIDEBAR_SLIM_CONTAINER_LAYOUT
               : SLIM_CONTAINER_LAYOUT
         }
-        style={syncStyle}
+        style={contentStyle}
       >
         {replacesProjectIcon ? (
           selectionCheckbox
@@ -1762,14 +1767,14 @@ function ThreadListRowView(props: ThreadRowData) {
 
   const bodyWithSelection =
     selectionMode && cardLayout && !replacesProjectIcon ? (
-      <View layout={cardLayout} style={syncStyle}>
+      <View layout={cardLayout} style={contentStyle}>
         <View layout={SELECTION_WRAP_LAYOUT}>
           <View layout={SELECTION_CHECKBOX_WRAP_LAYOUT}>{selectionCheckbox}</View>
           <View layout={FLEX_ONE_LAYOUT}>{body}</View>
         </View>
       </View>
     ) : cardLayout ? (
-      <View layout={cardLayout} style={syncStyle}>
+      <View layout={cardLayout} style={contentStyle}>
         {body}
       </View>
     ) : (

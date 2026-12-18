@@ -1530,20 +1530,17 @@ function ThreadRouteContent(
   const canShowSideChats = canShowActivity && sideChats.length > pendingSideChats.length;
   const [activity, setActivity] = useState<{
     thread: string | null;
-    kind: "side-chats" | "background";
-  } | null>(null);
-  if (
-    activity &&
-    (activity.thread !== routeThreadIdentity ||
-      (activity.kind === "side-chats" ? !canShowSideChats : !canShowBackground))
-  ) {
-    setActivity(null);
+    kind: "side-chats" | "background" | null;
+  }>({ thread: routeThreadIdentity, kind: "side-chats" });
+  const hideActivity = () => setActivity({ thread: routeThreadIdentity, kind: null });
+  if (activity.thread !== routeThreadIdentity) {
+    setActivity({ thread: routeThreadIdentity, kind: "side-chats" });
+  } else if (activity.kind === "background" && !canShowBackground) {
+    hideActivity();
   }
-  const hideActivity = () => setActivity(null);
+  const showSideChats = canShowSideChats && activity.kind === "side-chats";
   const toggleActivity = (kind: "side-chats" | "background") =>
-    setActivity((current) =>
-      current?.kind === kind ? null : { thread: routeThreadIdentity, kind },
-    );
+    setActivity({ thread: routeThreadIdentity, kind: activity.kind === kind ? null : kind });
   const hasSubagents = useThreadHasSubagents(
     props.inspectorPresentation ? null : selectedThreadDetailRef,
   );
@@ -1561,7 +1558,7 @@ function ThreadRouteContent(
       id: "thread-side-chats",
       title: m(msg("Side chats")),
       icon: "bubble.left.and.bubble.right",
-      selected: activity?.kind === "side-chats",
+      selected: showSideChats,
       onPress: () => toggleActivity("side-chats"),
     });
   }
@@ -1570,7 +1567,7 @@ function ThreadRouteContent(
       id: "thread-background-work",
       title: gt`Background work`,
       icon: "terminal",
-      selected: activity?.kind === "background",
+      selected: activity.kind === "background",
       onPress: () => toggleActivity("background"),
     });
   }
@@ -1643,9 +1640,9 @@ function ThreadRouteContent(
         canOperateThread={canOperateThread}
         selectedThread={selectedThreadWithDraftSettings ?? selectedThread}
         selectedThreadDetailRef={selectedThreadDetailRef}
-        sideChats={activity?.kind === "side-chats" ? sideChats : pendingSideChats}
-        onCloseSideChats={activity?.kind === "side-chats" ? hideActivity : undefined}
-        onCloseBackground={activity?.kind === "background" ? hideActivity : undefined}
+        sideChats={showSideChats ? sideChats : pendingSideChats}
+        onCloseSideChats={showSideChats ? hideActivity : undefined}
+        onCloseBackground={activity.kind === "background" ? hideActivity : undefined}
         onOpenAgentsInspector={props.inspectorPresentation ? undefined : handleOpenAgentsInspector}
         contentPresentation={contentPresentation}
         syncing={syncingMessages}

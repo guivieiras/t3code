@@ -30,7 +30,7 @@ import {
   shouldUseMarkdownFileBrowserPrimaryAction,
 } from "./MarkdownFileLink.logic";
 import { reportMarkdownActionFailure } from "./markdownActionFailure";
-import { WorkspaceEntryTooltip } from "./WorkspaceEntryIcon";
+import { WorkspaceEntryIcon, WorkspaceEntryTooltip } from "./WorkspaceEntryIcon";
 import { focusedClipboard } from "../../threadPopoutStore";
 import { writeTextToClipboard } from "../../hooks/useCopyToClipboard";
 
@@ -396,6 +396,18 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
     contentKey: `${iconPath}\u0000${targetPath}`,
     variant: "path",
   });
+  const appIcon = isAppBundle ? (
+    <AppBundleIcon environmentId={environmentId} path={iconPath} />
+  ) : undefined;
+  const chipContent = (
+    <FileTagChipContent
+      icon={appIcon}
+      path={iconPath}
+      environmentId={environmentId}
+      label={label}
+      theme={theme}
+    />
+  );
   const chip = hasPrimaryAction ? (
     <ContextChip
       {...nativeDrag}
@@ -410,15 +422,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
       onContextMenu={handleContextMenu}
       onKeyDown={openContextMenuFromKeyboard}
     >
-      <FileTagChipContent
-        icon={
-          isAppBundle ? <AppBundleIcon environmentId={environmentId} path={iconPath} /> : undefined
-        }
-        path={iconPath}
-        environmentId={environmentId}
-        label={label}
-        theme={theme}
-      />
+      {chipContent}
     </ContextChip>
   ) : (
     <ContextChip
@@ -435,15 +439,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
       onContextMenu={handleContextMenu}
       onKeyDown={openContextMenuFromKeyboard}
     >
-      <FileTagChipContent
-        icon={
-          isAppBundle ? <AppBundleIcon environmentId={environmentId} path={iconPath} /> : undefined
-        }
-        path={iconPath}
-        environmentId={environmentId}
-        label={label}
-        theme={theme}
-      />
+      {chipContent}
     </ContextChip>
   );
   const trigger =
@@ -454,7 +450,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
       <a
         {...nativeDrag}
         href={href}
-        className="select-text"
+        className="chat-markdown-file-description select-text [&>svg]:size-[1em]"
         aria-haspopup={hasPrimaryAction ? undefined : "menu"}
         data-markdown-copy={copyMarkdown}
         onClick={hasPrimaryAction ? handlePrimaryClick : handleContextMenu}
@@ -462,6 +458,9 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
         onContextMenu={handleContextMenu}
         onKeyDown={openContextMenuFromKeyboard}
       >
+        {appIcon ?? (
+          <WorkspaceEntryIcon path={iconPath} environmentId={environmentId} theme={theme} />
+        )}
         <MarkdownLinkContext value>{children}</MarkdownLinkContext>
       </a>
     );

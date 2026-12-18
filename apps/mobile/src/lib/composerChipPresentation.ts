@@ -26,8 +26,7 @@ interface ContextChipPresentation {
  * surface. See `ContextChip.tsx`.
  */
 const CONTEXT_CHIP_PRESENTATIONS = {
-  // Attachments take the text's color: their tiles show them, the words only name them.
-  image: { icon: "image" },
+  image: { accent: "#0f96d3", icon: "image" },
   video: { icon: "film" },
   file: { icon: null },
   mention: { accent: "#0096af", icon: null },

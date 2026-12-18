@@ -44,8 +44,7 @@ interface Look {
 }
 
 const PRESENTATIONS = {
-  // Attachments take the text's color: their tiles show them, the words only name them.
-  image: { accent: "", symbol: "photo", icon: "image" },
+  image: { accent: "#0f96d3", symbol: "photo", icon: "image" },
   video: { accent: "", symbol: "film", icon: "film" },
   file: { accent: "", symbol: "doc", icon: null },
   mention: { accent: "#0096af", symbol: "doc", icon: null },

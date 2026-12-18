@@ -706,13 +706,11 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
   const canShowBackground =
     hasComposer && backgroundTasks.some((task) => task.needsUserAction !== true);
   const canShowSideChats = hasComposer && sideChats.length > pendingSideChats.length;
-  const [accessory, setAccessory] = useState<"side-chats" | "background" | null>(null);
-  if (
-    (accessory === "side-chats" && !canShowSideChats) ||
-    (accessory === "background" && !canShowBackground)
-  ) {
+  const [accessory, setAccessory] = useState<"side-chats" | "background" | null>("side-chats");
+  if (accessory === "background" && !canShowBackground) {
     setAccessory(null);
   }
+  const showSideChats = canShowSideChats && accessory === "side-chats";
   const hideAccessory = useCallback(() => setAccessory(null), []);
   const activityMenuItems = [
     ...(canShowSideChats
@@ -721,7 +719,7 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
             id: "thread-side-chats",
             title: m(msg("Side chats")),
             icon: "bubble.left.and.bubble.right",
-            selected: accessory === "side-chats",
+            selected: showSideChats,
             onPress: () => setAccessory(accessory === "side-chats" ? null : "side-chats"),
           },
         ]
@@ -1192,7 +1190,7 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
         )
       : { title, subtitle };
 
-  const sideChatsShown = accessory === "side-chats" ? sideChats : pendingSideChats;
+  const sideChatsShown = showSideChats ? sideChats : pendingSideChats;
   const openThreadReview = useCallback(
     () =>
       canUseInspectorColumn
@@ -1252,7 +1250,7 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
         {sideChatsShown.length > 0 ? (
           <ThreadSideChatsRow
             sideChats={sideChatsShown}
-            onClose={accessory === "side-chats" ? hideAccessory : null}
+            onClose={showSideChats ? hideAccessory : null}
           />
         ) : null}
         {backgroundTasks.length > 0 ? (
@@ -1293,6 +1291,7 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
       openThreadReview,
       runControls.queuedCount,
       shell,
+      showSideChats,
       sideChatsShown,
       threadRef,
       toggleAgentsInspector,

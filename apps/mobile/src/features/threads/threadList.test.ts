@@ -75,7 +75,8 @@ describe("layoutThreadListRowMenuActions", () => {
 
   it("keeps primary actions and Delete at root while grouping secondary actions inside More", () => {
     const full = {
-      direct: actions("settle", "snooze", "unpin", "new-thread-on-branch", "select", "rename"),
+      newThread: { id: "new-thread-on-branch", title: "New thread" },
+      direct: actions("settle", "snooze", "unpin", "select", "rename"),
       secondary: actions("mark-unread", "regenerate-title"),
       organize: actions("move-workspace", "arrange", "move-up", "move-down"),
       handOff: actions("continue-elsewhere", "share-guest"),
@@ -85,10 +86,10 @@ describe("layoutThreadListRowMenuActions", () => {
     const laidOut = layoutThreadListRowMenuActions(full);
 
     expect(laidOut.map((action) => action.id)).toEqual([
+      "new-thread-on-branch",
       "settle",
       "snooze",
       "unpin",
-      "new-thread-on-branch",
       "select",
       "rename",
       "more",
@@ -107,6 +108,7 @@ describe("layoutThreadListRowMenuActions", () => {
     ]);
     expect(leafIds(laidOut).toSorted()).toEqual(
       [
+        full.newThread,
         ...full.direct,
         ...full.secondary,
         ...full.organize,
@@ -139,17 +141,28 @@ describe("layoutThreadListRowMenuActions", () => {
 
     // More itself collapses when only one secondary entry exists, and omits when empty.
     const singleMore = layoutThreadListRowMenuActions({
+      newThread: full.newThread,
       direct: actions("settle"),
       trailing: actions("copy-thread"),
       destructive: actions("delete"),
     });
-    expect(singleMore.map((action) => action.id)).toEqual(["settle", "copy-thread", "delete"]);
+    expect(singleMore.map((action) => action.id)).toEqual([
+      "new-thread-on-branch",
+      "settle",
+      "copy-thread",
+      "delete",
+    ]);
 
     const minimal = layoutThreadListRowMenuActions({
+      newThread: full.newThread,
       direct: actions("settle"),
       destructive: actions("delete"),
     });
-    expect(minimal.map((action) => action.id)).toEqual(["settle", "delete"]);
+    expect(minimal.map((action) => action.id)).toEqual([
+      "new-thread-on-branch",
+      "settle",
+      "delete",
+    ]);
   });
 });
 

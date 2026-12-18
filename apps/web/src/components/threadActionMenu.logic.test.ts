@@ -74,10 +74,10 @@ describe("buildThreadActionMenuItems", () => {
   it.each([
     { branch: "feat/menu", label: "New thread on feat/menu" },
     { branch: null, label: "New thread" },
-  ])("offers $label directly on both the thread and its sidebar row", ({ branch, label }) => {
-    const state = { ...baseState, branch, confirmsDelete: true };
+  ])("puts $label first on both the thread and its sidebar row", ({ branch, label }) => {
+    const state = { ...baseState, branch, confirmsDelete: true, canFind: true, canPopout: true };
     for (const items of [buildThreadActionMenuItems(state), buildSidebarThreadMenuItems(state)]) {
-      expect(items.find((item) => item.id === "new-thread-on-branch")?.label).toBe(label);
+      expect(items[0]).toMatchObject({ id: "new-thread-on-branch", label });
     }
   });
 

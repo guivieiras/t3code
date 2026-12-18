@@ -477,9 +477,9 @@ export function buildSidebarThreadMenuItems(
       : []),
   ];
   const groupedItems = joinMenuGroups([
+    [newThreadMenuItem(state.branch, resolve)],
     status,
     [
-      newThreadMenuItem(state.branch, resolve),
       {
         id: "rename",
         label: resolve(msg("Rename…")),
@@ -553,7 +553,7 @@ export function buildThreadActionMenuItems(
   resolve: MessageResolver = mSource,
 ): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
   const menuItems: ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> = [
-    // The way back leads a popped-out thread's menu.
+    { ...newThreadMenuItem(state.branch, resolve), icon: "message-square-plus" },
     ...(state.canPopout && state.isPoppedOut
       ? [
           {
@@ -575,7 +575,6 @@ export function buildThreadActionMenuItems(
           },
         ]
       : []),
-    { ...newThreadMenuItem(state.branch, resolve), icon: "message-square-plus" },
     ...(state.supports.pinning
       ? [
           state.isPinned

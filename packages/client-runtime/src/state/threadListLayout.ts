@@ -329,6 +329,7 @@ function submenuOrSingle<A extends ThreadListMenuAction>(
 // cancels press-drag-release selection, and on Android it covers the screen.
 export function layoutThreadListRowMenuActions<A extends ThreadListMenuAction>(
   input: {
+    readonly newThread: NoInfer<A>;
     readonly direct: readonly A[];
     readonly secondary?: readonly A[];
     readonly organize?: readonly A[];
@@ -363,6 +364,7 @@ export function layoutThreadListRowMenuActions<A extends ThreadListMenuAction>(
     ...(input.trailing ?? []),
   ];
   return [
+    input.newThread,
     ...input.direct,
     ...submenuOrSingle(
       {

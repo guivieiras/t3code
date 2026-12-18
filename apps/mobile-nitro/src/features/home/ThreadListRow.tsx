@@ -1936,11 +1936,6 @@ function threadRowMenu(input: {
   };
   const quickTail: RowMenuAction[] = [
     {
-      id: "new-thread-on-branch",
-      title: thread.branch ? m(msg("New thread on branch")) : m(msg("New thread")),
-      image: "plus",
-    },
-    {
       id: "select",
       title: m(msg({ context: "verb, enters multi-select mode for threads" })`Select`),
       image: "checkmark.circle",
@@ -2099,6 +2094,11 @@ function threadRowMenu(input: {
     { id: "copy-thread-id", title: m(msg("Copy thread ID")), image: "doc.on.doc" },
   ];
   const shared = {
+    newThread: {
+      id: "new-thread-on-branch",
+      title: thread.branch ? m(msg("New thread on branch")) : m(msg("New thread")),
+      image: "plus",
+    } satisfies RowMenuAction,
     secondary: groupsUnderMore ? [...secondaryMeta, ...groupMenuItems] : secondaryMeta,
     handOff,
     destructive: [DELETE],

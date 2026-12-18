@@ -151,6 +151,7 @@ import {
   useThreadActions,
 } from "../hooks/useThreadActions";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
+import { startNewThreadOnBranch } from "../hooks/useThreadActionMenu";
 import { useProjectPin } from "../hooks/useProjectGroupUpdate";
 import { useSidebarProjectGroups } from "../hooks/useSidebarProjectGroups";
 import { isCommandPaletteOpen, openCommandPalette } from "../commandPaletteBus";
@@ -3602,6 +3603,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           case "ungroup":
             void setThreadGroups(ungrouped([thread]));
             return;
+          case "new-thread-on-branch":
+            if (isMobile) setOpenMobile(false);
+            return startNewThreadOnBranch(thread, handleNewThread, messages);
           case "hide-project":
             if (threadProjectGroup) {
               setProjectScope("hide", [

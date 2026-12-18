@@ -75,15 +75,9 @@ describe("layoutThreadListRowMenuActions", () => {
 
   it("keeps primary actions and Delete at root while grouping secondary actions inside More", () => {
     const full = {
-      direct: actions("settle", "snooze", "unpin", "select", "rename"),
+      direct: actions("settle", "snooze", "unpin", "new-thread-on-branch", "select", "rename"),
       secondary: actions("mark-unread", "regenerate-title"),
-      organize: actions(
-        "move-workspace",
-        "new-thread-on-branch",
-        "arrange",
-        "move-up",
-        "move-down",
-      ),
+      organize: actions("move-workspace", "arrange", "move-up", "move-down"),
       handOff: actions("continue-elsewhere", "share-guest"),
       trailing: actions("copy-thread", "copy-thread-id", "auto-settle", "archive"),
       destructive: actions("delete"),
@@ -94,6 +88,7 @@ describe("layoutThreadListRowMenuActions", () => {
       "settle",
       "snooze",
       "unpin",
+      "new-thread-on-branch",
       "select",
       "rename",
       "more",

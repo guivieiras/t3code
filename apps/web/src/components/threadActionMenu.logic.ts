@@ -367,11 +367,14 @@ function lockForReadOnly(
   });
 }
 
-/**
- * The sidebar row menu: text only, in four groups (status, edit and organize, transfer and copy,
- * remove). Header-only actions such as New thread on branch and Auto-settle stay in the thread
- * header and command palette, and project settings stay in the project controls.
- */
+function newThreadMenuItem(branch: string | null, resolve: MessageResolver) {
+  return {
+    id: "new-thread-on-branch" as const,
+    label: branch ? resolve(msg`New thread on ${{ branch }}`) : resolve(msg("New thread")),
+  };
+}
+
+/** The sidebar row menu keeps the thread header's actions compact and text-only. */
 export function buildSidebarThreadMenuItems(
   state: SidebarThreadMenuState,
   resolve: MessageResolver = mSource,
@@ -476,6 +479,7 @@ export function buildSidebarThreadMenuItems(
   const groupedItems = joinMenuGroups([
     status,
     [
+      newThreadMenuItem(state.branch, resolve),
       {
         id: "rename",
         label: resolve(msg("Rename…")),
@@ -571,14 +575,7 @@ export function buildThreadActionMenuItems(
           },
         ]
       : []),
-    // Threads without a branch (non-Git projects) still offer a plain new thread.
-    {
-      id: "new-thread-on-branch" as const,
-      label: state.branch
-        ? resolve(msg`New thread on ${{ branch: state.branch }}`)
-        : resolve(msg("New thread")),
-      icon: "message-square-plus",
-    },
+    { ...newThreadMenuItem(state.branch, resolve), icon: "message-square-plus" },
     ...(state.supports.pinning
       ? [
           state.isPinned

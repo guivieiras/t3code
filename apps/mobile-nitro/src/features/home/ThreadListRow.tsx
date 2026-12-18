@@ -1936,6 +1936,11 @@ function threadRowMenu(input: {
   };
   const quickTail: RowMenuAction[] = [
     {
+      id: "new-thread-on-branch",
+      title: thread.branch ? m(msg("New thread on branch")) : m(msg("New thread")),
+      image: "plus",
+    },
+    {
       id: "select",
       title: m(msg({ context: "verb, enters multi-select mode for threads" })`Select`),
       image: "checkmark.circle",
@@ -2070,15 +2075,6 @@ function threadRowMenu(input: {
             title: m(msg("Turn into project")),
             image: "folder.badge.plus",
             disabled: !threadRuntimeCanArchive(thread.runtime),
-          },
-        ]
-      : []),
-    ...(thread.branch
-      ? [
-          {
-            id: "new-thread-on-branch",
-            title: m(msg("New thread on branch")),
-            image: "square.and.pencil",
           },
         ]
       : []),

@@ -1181,16 +1181,44 @@ export function maskMultilineCodeSpans(text: string): string {
   return cursor === 0 ? text : masked + text.slice(cursor);
 }
 
-export function extractMarkdownLinkHrefs(text: string): string[] {
+function markdownLinkRanges(text: string) {
   if (!text.includes("](")) return [];
-  const hrefs: Array<{ href: string; offset: number }> = [];
+  const hrefs: Array<{ href: string; labelStart: number; labelEnd: number }> = [];
   visitLinkTails(normalizeLoneCarriageReturns(text), (href, from, _to, start, image) => {
     if (image) {
-      while ((hrefs.at(-1)?.offset ?? -Infinity) > start) hrefs.pop();
+      while ((hrefs.at(-1)?.labelEnd ?? -Infinity) > start) hrefs.pop();
     }
-    if (href) hrefs.push({ href, offset: from });
+    const labelEnd = from - 1;
+    if (href) hrefs.push({ href, labelStart: image ? labelEnd : start + 1, labelEnd });
   });
-  return hrefs.map(({ href }) => href);
+  return hrefs;
+}
+
+export function extractMarkdownLinkHrefs(text: string): string[] {
+  return markdownLinkRanges(text).map(({ href }) => href);
+}
+
+export type MarkdownLinkLabelMode = "inline" | "filename";
+
+/** Native styles are keyed by URL. Keep each occurrence's text if any label is descriptive. */
+export function markdownLinkLabelModes(links: ReadonlyArray<{ url: string; label: string }>) {
+  const modes = new Map<string, MarkdownLinkLabelMode>();
+  for (const { url, label } of links) {
+    if (modes.get(url) === "inline") continue;
+    const filename =
+      label === url || isMarkdownFileLinkLabel(label, normalizeMarkdownLinkDestination(url));
+    modes.set(url, filename ? "filename" : "inline");
+  }
+  return modes;
+}
+
+export function extractMarkdownLinkLabelModes(text: string) {
+  return markdownLinkLabelModes(
+    markdownLinkRanges(text).map(({ href, labelStart, labelEnd }) => ({
+      url: href,
+      label: decodeString(text.slice(labelStart, labelEnd)),
+    })),
+  );
 }
 
 export function resolveMarkdownFileLinkTarget(

@@ -71,13 +71,14 @@ describe("buildThreadActionMenuItems", () => {
     },
   );
 
-  it("offers a new thread for threads without a branch", () => {
-    const label = (branch: string | null) =>
-      buildThreadActionMenuItems({ ...baseState, branch }).find(
-        (item) => item.id === "new-thread-on-branch",
-      )?.label;
-    expect(label("feat/menu")).toBe("New thread on feat/menu");
-    expect(label(null)).toBe("New thread");
+  it.each([
+    { branch: "feat/menu", label: "New thread on feat/menu" },
+    { branch: null, label: "New thread" },
+  ])("offers $label directly on both the thread and its sidebar row", ({ branch, label }) => {
+    const state = { ...baseState, branch, confirmsDelete: true };
+    for (const items of [buildThreadActionMenuItems(state), buildSidebarThreadMenuItems(state)]) {
+      expect(items.find((item) => item.id === "new-thread-on-branch")?.label).toBe(label);
+    }
   });
 
   it("disables archive, moving and turning into a project while the thread is running", () => {

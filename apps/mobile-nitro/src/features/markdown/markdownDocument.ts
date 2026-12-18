@@ -3,7 +3,7 @@ import { resolveMarkdownFileIcon } from "@t3tools/shared/markdownFileIcon";
 import {
   decodeMarkdownString,
   extractInlineCodeSpans,
-  extractMarkdownLinkHrefs,
+  extractMarkdownLinkLabelModes,
   INLINE_CODE_FILE_LINK_REGEX,
   inlineCodeFileLinkRegexFor,
   isInlineCodeFileLink,
@@ -179,26 +179,27 @@ function multilineFileLinks(markdown: string, fileLink: RegExp): string {
 }
 
 /** Destinations and inline code spans the renderer links, as it will see their URLs. */
-function linkUrls(markdown: string): ReadonlySet<string> {
+const linkLabelModes = cached((markdown) => {
   const prepared = markdownWithMultilineFileLinks(markdown);
-  const urls = new Set<string>();
-  if (prepared.includes("]("))
-    for (const href of extractMarkdownLinkHrefs(prepared)) urls.add(href);
+  const modes = extractMarkdownLinkLabelModes(prepared);
   if (prepared.includes("`")) {
     for (const span of extractInlineCodeSpans(prepared)) {
-      if (isInlineCodeFileLink(span, INLINE_CODE_FILE_LINK_REGEX)) urls.add(span);
+      if (!modes.has(span) && isInlineCodeFileLink(span, INLINE_CODE_FILE_LINK_REGEX))
+        modes.set(span, "filename");
     }
   }
-  return urls;
-}
+  return modes;
+});
 
 /** The URLs of the document's markdown links and linked inline code spans. */
-export const markdownLinkUrls = cached(linkUrls);
+export function markdownLinkUrls(markdown: string) {
+  return linkLabelModes(markdown).keys();
+}
 
 const fileLinksByColor = new Map<string, (markdown: string) => string>();
 
 /**
- * The document's file links as pills of their file name and icon, like apps/mobile's
+ * The document's file links as inline icons or filename pills, like apps/mobile's
  * useEnrichedLinkVariants: the per-document `linksJson` of the native view. Source control host
  * links are style-wide variants (markdownStyle.ts), so they need nothing here.
  */
@@ -207,7 +208,7 @@ export function markdownLinksJson(markdown: string, fileColor: string): string {
   if (compute === undefined) {
     compute = cached((text) => {
       const entries: MarkdownLinkEntry[] = [];
-      for (const url of markdownLinkUrls(text)) {
+      for (const [url, mode] of linkLabelModes(text)) {
         const href = normalizeMarkdownLinkDestination(url);
         const target =
           SCHEME.test(href) && !/^(?:file|sandbox):/i.test(href)
@@ -218,7 +219,9 @@ export function markdownLinksJson(markdown: string, fileColor: string): string {
           url,
           color: fileColor,
           icon: `file-icons/pierre_${resolveMarkdownFileIcon(target.path)}.png`,
-          pill: markdownLinkPill(fileLinkLabel(target, new Map())),
+          ...(mode === "filename"
+            ? { pill: markdownLinkPill(fileLinkLabel(target, new Map())) }
+            : {}),
         });
       }
       return entries.length === 0 ? "" : JSON.stringify(entries);

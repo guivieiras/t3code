@@ -35,7 +35,9 @@ export function enrichedContextLinkPresentation(
       : contextChipPresentation(reference.kind, record);
   const size = composerChipSizeSuffix(record, resolve, locale);
   return {
-    ...(presentation.accent ? { accent: presentation.accent } : {}),
+    ...(presentation.accent && presentation.icon !== "image"
+      ? { accent: presentation.accent }
+      : {}),
     icon: contextChipIcon(presentation, contextRecordFileName(record)),
     ...(record && size ? { label: `${record.label} · ${size}` } : {}),
   };

@@ -292,7 +292,7 @@ const OPACITY_FULL_STYLE = { opacity: 1 } as const;
 const OPACITY_DIM_STYLE = { opacity: 0.55 } as const;
 /** A row whose environment is checking in. */
 const OPACITY_SYNC_STYLE = { opacity: 0.76 } as const;
-const OPACITY_WORKING_STYLE = { opacity: 0.85 } as const;
+const OPACITY_WORKING_STYLE = { opacity: 0.7 } as const;
 const SLIM_ICON_OPACITY = 0.4;
 const SLIM_WAKE_LAYOUT = {
   flexDirection: "row" as const,

@@ -145,7 +145,6 @@ export function PullRequestChip(props: {
   );
 }
 
-/** An attachment where it was placed in the text: its name in the text's own color. */
 function AttachmentReferenceLabel(props: { name: string; suffix?: string | null | undefined }) {
   return (
     <ContextChipLabel>
@@ -170,6 +169,7 @@ export function ImageChipButton({
   const gt = useGT();
   return (
     <ContextChip
+      kind="image"
       render={<button type="button" disabled={disabled} />}
       aria-label={
         suffix

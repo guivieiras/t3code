@@ -2249,7 +2249,8 @@ code {
   margin-inline-end: -0.15em;
 }
 
-.chat-markdown-file-link > :is(svg, img) {
+.chat-markdown-file-link > :is(svg, img),
+.chat-markdown-file-description > svg {
   display: inline;
   margin-inline-end: 0.2em;
   vertical-align: -0.125em;
@@ -2260,7 +2261,7 @@ code {
    pointer to the chip lands the selection at its label. Chromium keeps triple-click line
    selection only without user-select: none here. */
 @supports (-moz-appearance: none) {
-  .chat-markdown-file-link > svg {
+  :is(.chat-markdown-file-link, .chat-markdown-file-description) > svg {
     pointer-events: none;
     user-select: none;
   }

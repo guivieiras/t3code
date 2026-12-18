@@ -269,6 +269,7 @@ const STATUS_ICON_SIZE = Platform.OS === "android" ? (13 * 24) / 20 : 13;
 const WOKE_ICON_SIZE = Platform.OS === "android" ? (13 * 24) / 18 : 13;
 /** A row whose environment is checking in, so its content can be out of date. */
 const SYNC_DIMMED_STYLE = { opacity: 0.76 } as const;
+const WORKING_STYLE = { opacity: 0.85 } as const;
 const DONE_STATUS_LABEL: StatusLabel = {
   label: msg({ context: "thread status, turn finished" })`Done`,
   icon: "checkmark.circle.fill",
@@ -1496,7 +1497,14 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     (threads) => threads.has(thread.id),
   );
   const pendingSync = !props.preview && livePendingSync;
-  const syncDimmed = syncing && status === "ready" && !pendingSync;
+  let contentStyle;
+  if (syncing && status === "ready" && !pendingSync) {
+    contentStyle = SYNC_DIMMED_STYLE;
+  } else if (status === "working" && !selected && !multiSelected) {
+    contentStyle = WORKING_STYLE;
+  } else {
+    contentStyle = undefined;
+  }
   const isRegeneratingTitle = thread.titleRegeneration != null;
   const backgroundWorkLabel = presentUnawaitedBackgroundWork(thread.pendingBackgroundTasks, m);
   const pendingLabel = gt({ context: "thread waiting to sync with its environment" })`Pending`;
@@ -2355,10 +2363,8 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     />
   );
 
-  // Keep one View around ThreadRowLines so sync opacity changes do not remount its subtree mid-tap.
-  const dimmedCardContent = (
-    <View style={syncDimmed ? SYNC_DIMMED_STYLE : undefined}>{cardContent}</View>
-  );
+  // Keep one View around ThreadRowLines so opacity changes do not remount its subtree mid-tap.
+  const dimmedCardContent = <View style={contentStyle}>{cardContent}</View>;
 
   const outlinedCardContent = props.outline ? (
     <View>
@@ -2522,7 +2528,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
         style={slimStyle}
       >
         <View
-          style={syncDimmed ? SYNC_DIMMED_STYLE : undefined}
+          style={contentStyle}
           className={cn(
             "flex-row items-center gap-2",
             inFolder

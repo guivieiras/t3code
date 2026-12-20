@@ -8005,6 +8005,8 @@
   "90ed733a01d81862": ["Aucun fil actif dans ", ["project"]],
   "88ebc386a522f422": "Pas encore de fil dans ces projets",
   "cbe7b2d6bc34a814": ["Pas encore de fil dans ", ["project"]],
+  "cf9f619d923e517d": ["Aucun fil actif sur ", ["environment"]],
+  "bde993d8a8360e4e": ["Pas encore de fil sur ", ["environment"]],
   "9d9449dceadb1b2c": [
     [
       "count",
@@ -21630,6 +21632,7 @@
   ],
   "edb38fdc9f7c97fa": "Brouillon non envoyé",
   "90a349d827d1dcf5": "Abandonner le brouillon",
+  "041ffa71539cbd39": "Afficher les fils de",
   "849be05c37ee95a4": "Déposer des dossiers nécessite l’app de bureau",
   "02851d34961b46f1": "Les navigateurs ne partagent pas les chemins des dossiers. Utilisez Ajouter un projet pour choisir un dossier.",
   "559c03ba240f117f": "Le serveur de cet ordinateur n’est pas encore connecté",

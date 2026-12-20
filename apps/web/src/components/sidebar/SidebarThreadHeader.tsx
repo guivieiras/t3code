@@ -16,6 +16,7 @@ import { textDirection } from "~/textDirection";
 
 export interface SidebarThreadHeaderProps {
   hasProjects: boolean;
+  environmentFilter: ReactNode;
   projectScope: ReactNode;
   onNewProject: () => void;
   onNewThread: (event: ReactMouseEvent) => void;
@@ -36,6 +37,7 @@ export interface SidebarThreadHeaderProps {
 
 export function SidebarThreadHeader({
   hasProjects,
+  environmentFilter,
   projectScope,
   onNewProject,
   onNewThread,
@@ -107,6 +109,7 @@ export function SidebarThreadHeader({
       <div className="flex shrink-0 items-center">
         {hasProjects ? (
           <>
+            {environmentFilter}
             {projectScope}
             <SidebarHeaderIconButton label={gt`Add project`} onClick={onNewProject}>
               <FolderPlusIcon />

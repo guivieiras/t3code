@@ -143,6 +143,8 @@ describe("uiStateStore persistence", () => {
     local.markThreadVisited("local", earlier);
     local.markThreadVisited("shared", earlier);
     local.markThreadUnread("unread", earlier);
+    local.setSidebarProjectScopeMode("hide");
+    local.setSidebarHiddenProjectKeys(["hidden"]);
 
     persistState(
       makeUiState({
@@ -155,6 +157,8 @@ describe("uiStateStore persistence", () => {
 
     expect(JSON.parse(localStorageStub.getItem(PERSISTED_STATE_KEY)!)).toMatchObject({
       pullRequestMergeMethod: "squash",
+      sidebarProjectScopeMode: "hide",
+      sidebarHiddenProjectKeys: ["hidden"],
       projectExpandedById: { local: false, other: false },
       threadLastVisitedAtById: {
         local: earlier,

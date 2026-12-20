@@ -467,6 +467,12 @@ useUiStateStore.subscribe((state, previous) => {
   if (state.sidebarProjectScopeKeys !== previous.sidebarProjectScopeKeys) {
     pendingPreferences.sidebarProjectScopeKeys = state.sidebarProjectScopeKeys;
   }
+  if (state.sidebarProjectScopeMode !== previous.sidebarProjectScopeMode) {
+    pendingPreferences.sidebarProjectScopeMode = state.sidebarProjectScopeMode;
+  }
+  if (state.sidebarHiddenProjectKeys !== previous.sidebarHiddenProjectKeys) {
+    pendingPreferences.sidebarHiddenProjectKeys = state.sidebarHiddenProjectKeys;
+  }
   if (state.defaultAdvertisedEndpointKey !== previous.defaultAdvertisedEndpointKey) {
     pendingPreferences.defaultAdvertisedEndpointKey = state.defaultAdvertisedEndpointKey;
   }

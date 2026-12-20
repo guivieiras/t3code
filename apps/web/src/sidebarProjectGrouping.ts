@@ -153,6 +153,62 @@ export function resolveSidebarProjectScope(
   return { projectScopeKeys, projectGroups, scopedProjectKeys };
 }
 
+/** A stored sidebar environment filter applies only while that environment is still saved. */
+export function resolveSidebarEnvironmentFilter(
+  storedEnvironmentId: string | null,
+  environmentIds: ReadonlyArray<EnvironmentId>,
+): EnvironmentId | null {
+  return environmentIds.find((environmentId) => environmentId === storedEnvironmentId) ?? null;
+}
+
+/** Each group cut down to its checkouts on one environment; a group with none there drops out. */
+export function narrowSidebarProjectGroups(
+  groups: ReadonlyArray<SidebarProjectSnapshot>,
+  environmentId: EnvironmentId | null,
+): ReadonlyArray<SidebarProjectSnapshot> {
+  if (environmentId === null) return groups;
+  return groups.flatMap((group): SidebarProjectSnapshot[] => {
+    const members = group.memberProjects.filter((member) => member.environmentId === environmentId);
+    if (members.length === group.memberProjects.length) return [group];
+    const representative = selectGroupDefaultProject(members);
+    if (!representative) return [];
+    const narrowed = {
+      ...group,
+      groupedProjectCount: members.length,
+      memberProjects: members,
+      memberProjectRefs: group.memberProjectRefs.filter(
+        (ref) => ref.environmentId === environmentId,
+      ),
+    };
+    if (group.environmentId === environmentId) return [narrowed];
+    // New threads and icons act on the representative, so it must be on this environment.
+    const { physicalProjectKey: _key, environmentLabel: _label, ...project } = representative;
+    return [{ ...narrowed, ...project }];
+  });
+}
+
+/**
+ * The keys of the projects the sidebar lists. A project scope resolved over groups narrowed
+ * to the environment filter wins; without one, the filter lists every project on its
+ * environment. Null lists everything.
+ */
+export function resolveSidebarListedProjectKeys(input: {
+  readonly scopedProjectKeys: ReadonlySet<string> | null;
+  readonly projects: ReadonlyArray<Pick<Project, "environmentId" | "id">>;
+  readonly environmentId: EnvironmentId | null;
+}): ReadonlySet<string> | null {
+  if (input.scopedProjectKeys !== null || input.environmentId === null) {
+    return input.scopedProjectKeys;
+  }
+  return new Set(
+    input.projects.flatMap((project) =>
+      project.environmentId === input.environmentId
+        ? [`${project.environmentId}:${project.id}`]
+        : [],
+    ),
+  );
+}
+
 // Browser history, thread menus and pull-request actions can all ask for the same
 // grouping. Keep only the latest settings per immutable project snapshot.
 const projectKeyMaps = new WeakMap<

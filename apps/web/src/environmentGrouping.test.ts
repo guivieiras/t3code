@@ -5,6 +5,8 @@ import {
   buildPhysicalToLogicalProjectKeyMap,
   buildSidebarProjectPickerEntries,
   buildSidebarProjectSnapshots,
+  narrowSidebarProjectGroups,
+  resolveSidebarListedProjectKeys,
   resolveSidebarProjectScope,
 } from "./sidebarProjectGrouping";
 import type { Project } from "./types";
@@ -235,5 +237,41 @@ describe("environment grouping", () => {
     expect(hidden([sharedKey], remote)).toBe(true);
     expect(hidden([sharedKey], other)).toBe(false);
     expect(hidden([sharedKey, otherKey], local)).toBe(false);
+  });
+
+  it("filters to one environment's checkouts, acting on its own copy of a shared repository", () => {
+    const local = makeProject({ repositoryIdentity });
+    const remote = makeProject({ environmentId: remoteEnvironmentId, repositoryIdentity });
+    const other = makeProject({ id: ProjectId.make("other"), workspaceRoot: "/tmp/other" });
+    const projects = [local, remote, other];
+    const groups = buildSidebarProjectSnapshots({
+      projects,
+      settings: defaultGroupingSettings,
+      primaryEnvironmentId,
+      resolveEnvironmentLabel: () => null,
+    });
+    const remoteGroups = narrowSidebarProjectGroups(groups, remoteEnvironmentId);
+    const listed = (keys: string[]) =>
+      resolveSidebarListedProjectKeys({
+        scopedProjectKeys: resolveSidebarProjectScope({
+          groups: remoteGroups,
+          keys,
+          settings: defaultGroupingSettings,
+        }).scopedProjectKeys,
+        projects,
+        environmentId: remoteEnvironmentId,
+      });
+
+    expect(narrowSidebarProjectGroups(groups, null)).toBe(groups);
+    expect(remoteGroups).toHaveLength(1);
+    expect(remoteGroups[0]).toMatchObject({
+      environmentId: remoteEnvironmentId,
+      memberProjectRefs: [{ environmentId: remoteEnvironmentId, projectId: remote.id }],
+    });
+    expect(listed([])).toEqual(new Set([`${remoteEnvironmentId}:${remote.id}`]));
+    // A project only on another environment reads as every project on this one.
+    expect(listed([deriveLogicalProjectKeyFromSettings(other, defaultGroupingSettings)])).toEqual(
+      new Set([`${remoteEnvironmentId}:${remote.id}`]),
+    );
   });
 });

@@ -31,6 +31,7 @@ export interface PersistedUiState {
   sidebarProjectScopeKeys?: string[];
   sidebarProjectScopeMode?: string;
   sidebarHiddenProjectKeys?: string[];
+  sidebarEnvironmentId?: string | null;
   pullRequestMergeMethod?: string;
 }
 
@@ -41,6 +42,8 @@ export interface UiProjectState {
   /** Picks which key list the sidebar filter applies; each mode keeps its own. */
   sidebarProjectScopeMode: ProjectFilterMode;
   sidebarHiddenProjectKeys: string[];
+  /** The one environment the sidebar lists threads from, or null for all of them. */
+  sidebarEnvironmentId: string | null;
 }
 
 export interface UiThreadState {
@@ -64,6 +67,7 @@ const initialState: UiState = {
   sidebarProjectScopeKeys: [],
   sidebarProjectScopeMode: "show",
   sidebarHiddenProjectKeys: [],
+  sidebarEnvironmentId: null,
   threadLastVisitedAtById: {},
   defaultAdvertisedEndpointKey: null,
   pullRequestMergeMethod: "merge",
@@ -154,6 +158,7 @@ export function parsePersistedState(parsed: PersistedUiState): UiState {
     ),
     sidebarProjectScopeMode: parsed.sidebarProjectScopeMode === "hide" ? "hide" : "show",
     sidebarHiddenProjectKeys: sanitizeStringArray(parsed.sidebarHiddenProjectKeys),
+    sidebarEnvironmentId: sanitizeOptionalKey(parsed.sidebarEnvironmentId),
     pullRequestMergeMethod: isPullRequestMergeMethod(parsed.pullRequestMergeMethod)
       ? parsed.pullRequestMergeMethod
       : initialState.pullRequestMergeMethod,
@@ -210,6 +215,7 @@ export function persistState(state: UiState): boolean {
             : null,
         sidebarProjectScopeMode: state.sidebarProjectScopeMode,
         sidebarHiddenProjectKeys: state.sidebarHiddenProjectKeys,
+        sidebarEnvironmentId: state.sidebarEnvironmentId,
         pullRequestMergeMethod: state.pullRequestMergeMethod,
       } satisfies PersistedUiState),
     );
@@ -386,6 +392,7 @@ interface UiStateStore extends UiState {
   setSidebarProjectScopeKeys: (projectKeys: readonly string[]) => void;
   setSidebarHiddenProjectKeys: (projectKeys: readonly string[]) => void;
   setSidebarProjectScopeMode: (mode: ProjectFilterMode) => void;
+  setSidebarEnvironmentId: (environmentId: string | null) => void;
   setPullRequestMergeMethod: (method: PullRequestMergeMethod) => void;
   setProjectExpanded: (projectIds: string | readonly string[], expanded: boolean) => void;
   reorderProjects: (groups: readonly ProjectOrderGroup[], from: number, to: number) => void;
@@ -448,6 +455,12 @@ export const useUiStateStore = create<UiStateStore>((set) => ({
     set((state) =>
       state.sidebarProjectScopeMode === mode ? state : { ...state, sidebarProjectScopeMode: mode },
     ),
+  setSidebarEnvironmentId: (environmentId) =>
+    set((state) =>
+      state.sidebarEnvironmentId === environmentId
+        ? state
+        : { ...state, sidebarEnvironmentId: environmentId },
+    ),
   setPullRequestMergeMethod: (method) => set((state) => setPullRequestMergeMethod(state, method)),
   setProjectExpanded: (projectIds, expanded) =>
     set((state) => setProjectExpanded(state, projectIds, expanded)),
@@ -466,6 +479,15 @@ useUiStateStore.subscribe((state, previous) => {
   }
   if (state.sidebarProjectScopeKeys !== previous.sidebarProjectScopeKeys) {
     pendingPreferences.sidebarProjectScopeKeys = state.sidebarProjectScopeKeys;
+  }
+  if (state.sidebarProjectScopeMode !== previous.sidebarProjectScopeMode) {
+    pendingPreferences.sidebarProjectScopeMode = state.sidebarProjectScopeMode;
+  }
+  if (state.sidebarHiddenProjectKeys !== previous.sidebarHiddenProjectKeys) {
+    pendingPreferences.sidebarHiddenProjectKeys = state.sidebarHiddenProjectKeys;
+  }
+  if (state.sidebarEnvironmentId !== previous.sidebarEnvironmentId) {
+    pendingPreferences.sidebarEnvironmentId = state.sidebarEnvironmentId;
   }
   if (state.defaultAdvertisedEndpointKey !== previous.defaultAdvertisedEndpointKey) {
     pendingPreferences.defaultAdvertisedEndpointKey = state.defaultAdvertisedEndpointKey;

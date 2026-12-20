@@ -8732,6 +8732,8 @@
   "90ed733a01d81862": ["Brak aktywnych wątków w ", ["project"]],
   "88ebc386a522f422": "Nie ma jeszcze wątków w tych projektach",
   "cbe7b2d6bc34a814": ["Nie ma jeszcze wątków w ", ["project"]],
+  "cf9f619d923e517d": ["Brak aktywnych wątków na ", ["environment"]],
+  "bde993d8a8360e4e": ["Nie ma jeszcze wątków na ", ["environment"]],
   "9d9449dceadb1b2c": [
     [
       "count",
@@ -23074,6 +23076,7 @@
   ],
   "edb38fdc9f7c97fa": "Niewysłany szkic",
   "90a349d827d1dcf5": "Odrzuć szkic",
+  "041ffa71539cbd39": "Pokaż wątki z",
   "849be05c37ee95a4": "Przeciąganie folderów wymaga aplikacji desktopowej",
   "02851d34961b46f1": "Przeglądarki nie współdzielą ścieżek folderów. Użyj Dodaj projekt, aby wybrać folder.",
   "559c03ba240f117f": "Serwer tego komputera nie jest jeszcze połączony",

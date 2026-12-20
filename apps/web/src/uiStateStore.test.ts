@@ -19,6 +19,7 @@ function makeUiState(overrides: Partial<UiState> = {}): UiState {
     sidebarProjectScopeKeys: [],
     sidebarProjectScopeMode: "show",
     sidebarHiddenProjectKeys: [],
+    sidebarEnvironmentId: null,
     threadLastVisitedAtById: {},
     defaultAdvertisedEndpointKey: null,
     pullRequestMergeMethod: "merge",
@@ -93,6 +94,7 @@ describe("parsePersistedState", () => {
       sidebarProjectScopeKeys: [],
       sidebarProjectScopeMode: "show",
       sidebarHiddenProjectKeys: [],
+      sidebarEnvironmentId: null,
       pullRequestMergeMethod: "merge",
     });
   });
@@ -143,6 +145,9 @@ describe("uiStateStore persistence", () => {
     local.markThreadVisited("local", earlier);
     local.markThreadVisited("shared", earlier);
     local.markThreadUnread("unread", earlier);
+    local.setSidebarProjectScopeMode("hide");
+    local.setSidebarHiddenProjectKeys(["hidden"]);
+    local.setSidebarEnvironmentId("remote");
 
     persistState(
       makeUiState({
@@ -155,6 +160,9 @@ describe("uiStateStore persistence", () => {
 
     expect(JSON.parse(localStorageStub.getItem(PERSISTED_STATE_KEY)!)).toMatchObject({
       pullRequestMergeMethod: "squash",
+      sidebarProjectScopeMode: "hide",
+      sidebarHiddenProjectKeys: ["hidden"],
+      sidebarEnvironmentId: "remote",
       projectExpandedById: { local: false, other: false },
       threadLastVisitedAtById: {
         local: earlier,
@@ -195,6 +203,7 @@ describe("uiStateStore persistence", () => {
       sidebarProjectScopeKey: null,
       sidebarProjectScopeMode: "show",
       sidebarHiddenProjectKeys: [],
+      sidebarEnvironmentId: null,
       pullRequestMergeMethod: "merge",
     });
     expect(parsePersistedState(persisted)).toEqual({

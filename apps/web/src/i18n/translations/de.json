@@ -8020,6 +8020,8 @@
   "90ed733a01d81862": ["Keine aktiven Threads in ", ["project"]],
   "88ebc386a522f422": "Noch keine Threads in diesen Projekten",
   "cbe7b2d6bc34a814": ["Noch keine Threads in ", ["project"]],
+  "cf9f619d923e517d": ["Keine aktiven Threads auf ", ["environment"]],
+  "bde993d8a8360e4e": ["Noch keine Threads auf ", ["environment"]],
   "9d9449dceadb1b2c": [
     [
       "count",
@@ -21594,6 +21596,7 @@
   ],
   "edb38fdc9f7c97fa": "Nicht gesendeter Entwurf",
   "90a349d827d1dcf5": "Entwurf verwerfen",
+  "041ffa71539cbd39": "Threads anzeigen von",
   "849be05c37ee95a4": "Ordner ablegen erfordert die Desktop-App",
   "02851d34961b46f1": "Browser geben keine Ordnerpfade weiter. Verwende „Projekt hinzufügen“, um einen Ordner zu wählen.",
   "559c03ba240f117f": "Der Server dieses Computers ist noch nicht verbunden",

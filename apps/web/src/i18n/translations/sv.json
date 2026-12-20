@@ -7896,6 +7896,8 @@
   "90ed733a01d81862": ["Inga aktiva trådar i ", ["project"]],
   "88ebc386a522f422": "Inga trådar i de här projekten än",
   "cbe7b2d6bc34a814": ["Inga trådar i ", ["project"], " än"],
+  "cf9f619d923e517d": ["Inga aktiva trådar på ", ["environment"]],
+  "bde993d8a8360e4e": ["Inga trådar på ", ["environment"], " än"],
   "9d9449dceadb1b2c": [
     [
       "count",
@@ -21406,6 +21408,7 @@
   ],
   "edb38fdc9f7c97fa": "Ej skickat utkast",
   "90a349d827d1dcf5": "Kasta utkast",
+  "041ffa71539cbd39": "Visa trådar från",
   "849be05c37ee95a4": "Att släppa mappar kräver skrivbordsappen",
   "02851d34961b46f1": "Webbläsare delar inte mappsökvägar. Använd Lägg till projekt för att välja en mapp.",
   "559c03ba240f117f": "Datorns server är inte ansluten än",

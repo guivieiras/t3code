@@ -54,6 +54,9 @@ import { toastManager } from "./ui/toast";
 import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
 import {
   buildSidebarProjectSnapshots,
+  narrowSidebarProjectGroups,
+  resolveSidebarEnvironmentFilter,
+  resolveSidebarListedProjectKeys,
   resolveSidebarProjectScope,
 } from "../sidebarProjectGrouping";
 import { selectSidebarProjectFilter, useUiStateStore } from "../uiStateStore";
@@ -536,29 +539,43 @@ export function startThreadNotifications(
 
   const syncProjectScope = () => {
     const settings = selectProjectGroupingSettings(getClientSettings());
-    const groups = buildSidebarProjectSnapshots(
-      {
-        projects: registry.get(environmentProjects.projectsAtom),
-        settings,
-        groupScratchProjects: true,
-        primaryEnvironmentId: registry.get(primaryEnvironmentIdAtom),
-        resolveEnvironmentLabel: () => null,
-      },
-      mSource,
+    const projects = registry.get(environmentProjects.projectsAtom);
+    const uiState = useUiStateStore.getState();
+    const environmentId = resolveSidebarEnvironmentFilter(
+      uiState.sidebarEnvironmentId,
+      registry.get(environmentSummaries.environmentIdsAtom),
+    );
+    const groups = narrowSidebarProjectGroups(
+      buildSidebarProjectSnapshots(
+        {
+          projects,
+          settings,
+          groupScratchProjects: true,
+          primaryEnvironmentId: registry.get(primaryEnvironmentIdAtom),
+          resolveEnvironmentLabel: () => null,
+        },
+        mSource,
+      ),
+      environmentId,
     );
     const scope = resolveSidebarProjectScope({
       groups,
-      ...selectSidebarProjectFilter(useUiStateStore.getState()),
+      ...selectSidebarProjectFilter(uiState),
       settings,
     });
-    scopedProjectKeys = scope.scopedProjectKeys;
+    scopedProjectKeys = resolveSidebarListedProjectKeys({
+      scopedProjectKeys: scope.scopedProjectKeys,
+      projects,
+      environmentId,
+    });
     closeHiddenPending();
   };
   const unsubscribeProjectScope = useUiStateStore.subscribe((state, previous) => {
     if (
       state.sidebarProjectScopeKeys !== previous.sidebarProjectScopeKeys ||
       state.sidebarHiddenProjectKeys !== previous.sidebarHiddenProjectKeys ||
-      state.sidebarProjectScopeMode !== previous.sidebarProjectScopeMode
+      state.sidebarProjectScopeMode !== previous.sidebarProjectScopeMode ||
+      state.sidebarEnvironmentId !== previous.sidebarEnvironmentId
     )
       syncProjectScope();
   });
@@ -577,6 +594,7 @@ export function startThreadNotifications(
     () => {
       pruneRemovedEnvironments();
       syncEnvironments();
+      syncProjectScope();
     },
   );
   const unsubscribeHidden = [

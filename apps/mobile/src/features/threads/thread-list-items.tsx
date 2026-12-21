@@ -151,6 +151,8 @@ import {
   type ThreadListStatus,
 } from "./threadList";
 import { QueuedMessageIcon } from "./queued-message-icon";
+import { scopedThreadKey } from "../../lib/scopedEntities";
+import { useComposerDraftHasUnsentContent } from "../../state/use-composer-drafts";
 import { ThreadSearchMatchExcerpt } from "./thread-search-match";
 import {
   ThreadHostPressureIcon,
@@ -257,6 +259,19 @@ function BackgroundWorkIcon({ selected }: { readonly selected: boolean }) {
       size={12}
       tintColorClassName={
         selected ? selectedThreadRowColors.iconTintClassName : "accent-adaptive-sky-600-400"
+      }
+      type="monochrome"
+    />
+  );
+}
+
+function UnsentDraftIcon({ selected }: { readonly selected: boolean }) {
+  return (
+    <SymbolView
+      name="square.and.pencil"
+      size={12}
+      tintColorClassName={
+        selected ? selectedThreadRowColors.iconTintClassName : "accent-warning-foreground"
       }
       type="monochrome"
     />
@@ -1460,6 +1475,10 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
   const theme = useUniwindTheme();
   const sidebarPane = props.pane === "sidebar";
   const selected = props.selected === true;
+  // The open thread's composer already shows its draft.
+  const hasUnsentDraft = useComposerDraftHasUnsentContent(
+    props.preview || selected ? null : scopedThreadKey(thread.environmentId, thread.id),
+  );
   const grouped = props.outline !== undefined;
   const rowAppearance = getThreadListRowAppearance(theme, sidebarPane, selected);
 
@@ -1536,6 +1555,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
       snoozeWakeLabel: snoozedRow && !pendingSync ? snoozeWakeLabelText : undefined,
       providerNameLabel,
       hasQueuedMessages: props.hasQueuedMessages === true,
+      hasUnsentDraft,
       backgroundWorkLabel,
       regeneratingTitle: isRegeneratingTitle,
     },
@@ -2233,7 +2253,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
   const showsError =
     (rawStatus === "failed" || rawStatus === "limited") && Boolean(thread.runtime?.lastError);
   const hasTopTrailing = Boolean(
-    props.hasQueuedMessages || backgroundWorkLabel || pinnedRow || hostPressure,
+    props.hasQueuedMessages || hasUnsentDraft || backgroundWorkLabel || pinnedRow || hostPressure,
   );
   const statusNode = pendingSync ? (
     <Text className={cn("text-xs", rowItemContent.tone.time)}>{pendingLabel}</Text>
@@ -2323,6 +2343,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
       topTrailing={
         hasTopTrailing ? (
           <>
+            {hasUnsentDraft ? <UnsentDraftIcon selected={selected} /> : null}
             {props.hasQueuedMessages ? <QueuedMessageIcon selected={selected} /> : null}
             {backgroundWorkLabel ? <BackgroundWorkIcon selected={selected} /> : null}
             {pinnedRow ? (
@@ -2618,6 +2639,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
           {showsSlimIssues
             ? threadRowItemNode({ id: "issues", form: null, key: "issues" }, rowItemContent, m)
             : null}
+          {hasUnsentDraft ? <UnsentDraftIcon selected={selected} /> : null}
           {props.hasQueuedMessages ? <QueuedMessageIcon selected={selected} /> : null}
           {backgroundWorkLabel ? <BackgroundWorkIcon selected={selected} /> : null}
           {inFolder && statusNode ? (

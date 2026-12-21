@@ -430,6 +430,7 @@ export function ThreadRowsScreen() {
                     wokeAt: sample.wokeAt,
                     pinned: sample.pinned,
                     hasQueuedMessages: false,
+                    hasUnsentDraft: false,
                     timeLabel: relativeTime(
                       resolveThreadActivityTimestamp(sample.thread) ?? sample.thread.createdAt,
                       previewNow,

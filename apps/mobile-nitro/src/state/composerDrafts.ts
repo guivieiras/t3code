@@ -196,6 +196,22 @@ function update(key: string, transform: (draft: ComposerDraft) => ComposerDraft)
   scheduleSave();
 }
 
+// A boolean per thread, so a thread row only re-renders when its draft flips empty <-> non-empty.
+const unsentDraftFamily = Atom.family((key: string) =>
+  Atom.make((get) => !isEmptyDraft(get(composerDraftsAtom)[key])),
+);
+const NO_UNSENT_DRAFT = Atom.make(false);
+
+/** Whether the thread's composer holds text or context the user has not sent. */
+export function useThreadHasUnsentDraft(
+  ref: { readonly environmentId: string; readonly threadId: string } | null,
+): boolean {
+  void load();
+  return useAtomValue(
+    ref === null ? NO_UNSENT_DRAFT : unsentDraftFamily(`${ref.environmentId}:${ref.threadId}`),
+  );
+}
+
 export function readComposerDraft(key: string): ComposerDraft {
   return appAtomRegistry.get(state).drafts[key] ?? EMPTY_DRAFT;
 }

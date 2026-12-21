@@ -1480,6 +1480,7 @@ describe("threadListRowAccessibilityLabel", () => {
       snoozeWakeLabel: undefined,
       providerNameLabel: "Codex",
       hasQueuedMessages: false,
+      hasUnsentDraft: false,
       backgroundWorkLabel: null,
       regeneratingTitle: false,
     } as const;

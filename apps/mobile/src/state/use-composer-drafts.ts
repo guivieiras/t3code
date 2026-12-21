@@ -2351,6 +2351,30 @@ export function useComposerDraftSettings(draftKey: string | null): ComposerDraft
   return settings;
 }
 
+// A boolean per key, so a thread row only re-renders when its draft flips empty <-> non-empty.
+const composerDraftHasUnsentContentAtom = Atom.family((draftKey: string) =>
+  Atom.make((get) => {
+    const draft = get(composerDraftAtom(draftKey));
+    return (
+      /\S/.test(draft.text) ||
+      draft.attachments.length > 0 ||
+      (draft.context?.records.length ?? 0) > 0
+    );
+  }),
+);
+const NO_UNSENT_CONTENT_ATOM = Atom.make(false);
+
+export function useComposerDraftHasUnsentContent(draftKey: string | null): boolean {
+  const hasContent = useAtomValue(
+    draftKey ? composerDraftHasUnsentContentAtom(draftKey) : NO_UNSENT_CONTENT_ATOM,
+  );
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- starts loading persisted composer drafts from native storage on first use
+  useEffect(() => {
+    ensureComposerDraftsLoaded();
+  }, []);
+  return hasContent;
+}
+
 export function useComposerDraft(draftKey: string | null): ComposerDraft {
   const draft = useAtomValue(draftKey ? composerDraftAtom(draftKey) : EMPTY_DRAFT_ATOM);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- starts loading persisted composer drafts from native storage on first use

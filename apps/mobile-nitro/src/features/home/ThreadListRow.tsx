@@ -70,6 +70,7 @@ import { useSecondClock } from "../../lib/useSecondClock.ts";
 import { type MessageResolver, useMessages } from "../../i18n/messages.ts";
 import { selectSplitDetail, useSplitRole } from "../../navigation/splitView.ts";
 import type { DetailRoutes } from "../../routes.ts";
+import { useThreadHasUnsentDraft } from "../../state/composerDrafts.ts";
 import { beginNewChat, updateNewChat } from "../../state/newChat.ts";
 import { threadHandoffEnvironment } from "../../state/peerLinks.ts";
 import { projectEnvironment } from "../../state/projects.ts";
@@ -555,6 +556,7 @@ function preloadRowIcons(theme: Theme, tone: ThreadRowTone) {
     { name: "alarm.fill", size: 13, color: tone.status ?? theme.working },
     { name: "alarm", size: 12, color: tone.status === null ? theme.working : tone.muted },
     { name: "exclamationmark.triangle", size: 11, color: attention },
+    { name: "square.and.pencil", size: 12, color: attention },
     { name: "tray.and.arrow.up", size: 12, color: tone.muted },
     { name: "pin", size: 11, color: tone.muted },
     ...[theme.muted, theme.online, theme.closed, theme.merged].map((color) => ({
@@ -732,6 +734,7 @@ interface ThreadCardProps {
   readonly wokeAt: string | null;
   readonly pinned: boolean;
   readonly hasQueuedMessages: boolean;
+  readonly hasUnsentDraft: boolean;
   readonly timeLabel: string;
   readonly context: CardContext;
   /** Set for a thread in a group: the row shows only what differs from its siblings. */
@@ -899,8 +902,15 @@ export function threadCardLines(props: ThreadCardProps, theme: Theme, m: Message
         ) : undefined
       }
       topTrailing={
-        props.hasQueuedMessages || props.pinned || hostPressure !== null ? (
+        props.hasUnsentDraft || props.hasQueuedMessages || props.pinned || hostPressure !== null ? (
           <>
+            {props.hasUnsentDraft ? (
+              <Icon
+                name="square.and.pencil"
+                size={12}
+                color={tone.status ?? theme.warningForeground}
+              />
+            ) : null}
             {props.hasQueuedMessages ? (
               <Icon name="tray.and.arrow.up" size={12} color={tone.muted} />
             ) : null}
@@ -1041,6 +1051,13 @@ function defaultThreadCard(
           </View>
         )}
         <View layout={STATUS_CLUSTER_LAYOUT}>
+          {props.hasUnsentDraft ? (
+            <Icon
+              name="square.and.pencil"
+              size={12}
+              color={tone.status ?? theme.warningForeground}
+            />
+          ) : null}
           {props.hasQueuedMessages ? (
             <Icon name="tray.and.arrow.up" size={12} color={tone.muted} />
           ) : null}
@@ -1513,6 +1530,10 @@ function ThreadListRowView(props: ThreadRowData) {
     ) : null;
 
   const hostPressure = useThreadHostPressureNote(thread.environmentId, thread.id);
+  // The open thread's composer already shows its draft.
+  const hasUnsentDraft = useThreadHasUnsentDraft(
+    context.selected ? null : { environmentId: thread.environmentId, threadId: thread.id },
+  );
   const projectTitle = project?.title ?? "";
   const openThread = () => {
     rememberActiveThreadSearch();
@@ -1625,6 +1646,7 @@ function ThreadListRowView(props: ThreadRowData) {
               wokeAt: item.item.wokeAt,
               pinned: item.item.pinned,
               hasQueuedMessages: item.hasQueuedMessages,
+              hasUnsentDraft,
               timeLabel: item.timeLabel,
               context,
               tone,
@@ -1647,6 +1669,7 @@ function ThreadListRowView(props: ThreadRowData) {
             wokeAt: item.item.wokeAt,
             pinned: item.item.pinned,
             hasQueuedMessages: item.hasQueuedMessages,
+            hasUnsentDraft,
             timeLabel: item.timeLabel,
             context,
             tone,
@@ -1733,6 +1756,9 @@ function ThreadListRowView(props: ThreadRowData) {
               theme,
             )
           : null}
+        {hasUnsentDraft ? (
+          <Icon name="square.and.pencil" size={12} color={tone.status ?? theme.warningForeground} />
+        ) : null}
         {item.hasQueuedMessages ? (
           <Icon name="tray.and.arrow.up" size={12} color={tone.muted} />
         ) : null}

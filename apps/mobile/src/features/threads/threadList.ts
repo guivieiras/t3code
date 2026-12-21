@@ -266,6 +266,7 @@ export function threadListRowAccessibilityLabel(
     readonly snoozeWakeLabel: string | undefined;
     readonly providerNameLabel: string | null;
     readonly hasQueuedMessages: boolean;
+    readonly hasUnsentDraft: boolean;
     readonly backgroundWorkLabel: string | null;
     readonly regeneratingTitle: boolean;
   },
@@ -283,6 +284,7 @@ export function threadListRowAccessibilityLabel(
     input.title,
     meta,
     input.providerNameLabel,
+    input.hasUnsentDraft ? resolve(msg("unsent draft")) : null,
     input.hasQueuedMessages ? resolve(msg("messages queued to send")) : null,
     input.backgroundWorkLabel,
     input.regeneratingTitle ? resolve(msg("regenerating title")) : null,

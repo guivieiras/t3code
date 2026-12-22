@@ -37,6 +37,8 @@ import {
 } from "nitro-ui-navigation";
 import { useRootContext, View } from "nitro-ui-renderer";
 
+import { t3Platform } from "../platform/native.ts";
+import { backToThreadList } from "./rootNavigation.ts";
 import type { TabRoutes } from "../routes.ts";
 import { useIOSChromePosture } from "../ui/chromePosture.ts";
 import {
@@ -70,6 +72,10 @@ import {
   type TabSplitController,
   unregisterTabSplitController,
 } from "./splitView.ts";
+
+function backgroundFromThreadList() {
+  t3Platform().moveAndroidTaskToBack();
+}
 
 export interface SheetSplitNavigationOptions extends SplitNavigationOptions {
   readonly presentation?: Presentation;
@@ -560,6 +566,18 @@ function SheetSplitNavigator({
       throw new Error(`Missing descriptor for ${route.name}`);
     }
     const role = index === 0 ? "sidebar" : "detail";
+    let back = descriptor.options.onAndroidBackPress;
+    if (Platform.OS === "android" && back === undefined && tabName !== undefined) {
+      if (route.name === "OverflowChats") {
+        // The list sits above Settings here. Popping would cycle between Settings and Chats.
+        back = backgroundFromThreadList;
+      } else if (
+        route.name !== "Chats" &&
+        (index === 0 || (index === 1 && !splitLayout.isCollapsed))
+      ) {
+        back = backToThreadList;
+      }
+    }
     return (
       <StackScreen
         key={route.key}
@@ -567,7 +585,7 @@ function SheetSplitNavigator({
         headerShown={descriptor.options.headerShown ?? true}
         headerTintColor={descriptor.options.headerTintColor}
         presentation="card"
-        onAndroidBackPress={descriptor.options.onAndroidBackPress}
+        onAndroidBackPress={back}
         sharedElementId={descriptor.options.sharedElementId}
         sheetAllowedDetents={undefined}
         sheetInitialDetentIndex={undefined}

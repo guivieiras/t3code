@@ -157,6 +157,7 @@ export declare class T3Platform extends HybridObject {
 
   /** Opens this app's page in the Settings app, e.g. after a permission was denied. */
   openAppSettings(): void;
+  moveAndroidTaskToBack(): void;
 
   /** Puts `text` on the clipboard, with a success haptic like apps/mobile's copyTextWithHaptic. */
   copyText(text: string): void;

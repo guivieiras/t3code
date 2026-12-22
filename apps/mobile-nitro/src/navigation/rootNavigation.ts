@@ -174,6 +174,26 @@ export function canGoBackInActiveStack(): boolean {
   return active.stack.routes.length > minDepth;
 }
 
+export function backToThreadList(): void {
+  if (!container?.isReady()) return;
+  if (!hasTab("Chats")) {
+    showDetailInTab(
+      "SettingsTab",
+      { name: "OverflowChats" },
+      [],
+      (route) => route.name === "OverflowChats",
+    );
+    return;
+  }
+  const chats = stackOf("Chats");
+  container.navigate("Tabs", { screen: "Chats" });
+  if (chats && chats.index > 0) {
+    container.dispatch({ type: "POP_TO_TOP", target: chats.key });
+  }
+  const split = getTabSplitController("Chats");
+  if (split?.displayMode() === "detailOnly" && !split.isCollapsed()) split.showSidebar();
+}
+
 /** Pops the active tab stack when a poppable screen is open. */
 export function goBackInActiveStack(): void {
   if (container === null || !container.isReady()) return;

@@ -46,6 +46,7 @@ import {
 import { routePresentation } from "./navigation/routePresentations.ts";
 import {
   attachRootNavigation,
+  backToThreadList,
   flushRootNavigation,
   installAppLinks,
   openNewChatWithDraft,
@@ -141,7 +142,10 @@ function UsageTab() {
       <UsageStack.Screen
         name="Usage"
         component={UsageScreen}
-        options={{ title: m(msg({ context: "navigation tab, provider usage limits" })`Usage`) }}
+        options={{
+          title: m(msg({ context: "navigation tab, provider usage limits" })`Usage`),
+          onAndroidBackPress: backToThreadList,
+        }}
       />
       <UsageStack.Screen
         name="UsageAccount"

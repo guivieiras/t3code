@@ -295,6 +295,13 @@ class HybridT3Platform : HybridT3PlatformSpec() {
       }
     }
 
+  override fun moveAndroidTaskToBack() {
+    mainHandler.post {
+      val activity = runCatching { AndroidHost.activity }.getOrNull() ?: return@post
+      activity.moveTaskToBack(true)
+    }
+  }
+
   override fun openAppSettings() {
     mainHandler.post {
       try {

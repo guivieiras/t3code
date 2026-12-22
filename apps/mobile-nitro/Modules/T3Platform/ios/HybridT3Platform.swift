@@ -235,6 +235,8 @@ final class HybridT3Platform: HybridT3PlatformSpec {
     }
   }
 
+  func moveAndroidTaskToBack() throws {}
+
   func openAppSettings() throws {
     DispatchQueue.main.async {
       guard let target = URL(string: UIApplication.openSettingsURLString) else { return }

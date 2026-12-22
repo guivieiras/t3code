@@ -19,7 +19,10 @@ import {
   type ThreadListThreadRow,
 } from "@t3tools/client-runtime/state/thread-list";
 import { toggleThreadGroupCollapse } from "@t3tools/client-runtime/state/thread-groups";
-import { computeThreadMoveAvailability } from "@t3tools/client-runtime/state/thread-order";
+import {
+  computeThreadMoveAvailability,
+  type ThreadMoveAvailability,
+} from "@t3tools/client-runtime/state/thread-order";
 import {
   areAllVisibleThreadsSelected,
   beginThreadSelectionDelete,
@@ -799,6 +802,7 @@ function ChatsContent() {
 
   const now = useThreadListNow(threads, focused);
   const layoutTime = threadListLayoutTime({ threads, now, searchQuery: query });
+  const threadSortOrder = preferences.threadSortOrder;
   const workingShelfEnabled = preferences.workingShelfEnabled;
   const boringSidebarEnabled = preferences.boringSidebarEnabled;
   const activeReorderDisabled = workingShelfEnabled || boringSidebarEnabled;
@@ -846,6 +850,7 @@ function ChatsContent() {
     activeReorderEnvironmentIds,
   } = listEnvironments;
   const moveAvailability = useMemo(() => {
+    if (threadSortOrder !== "manual") return new Map<string, ThreadMoveAvailability>();
     const sections = activeReorderDisabled
       ? (["pinned"] as const)
       : (["pinned", "active"] as const);
@@ -868,6 +873,7 @@ function ChatsContent() {
     );
   }, [
     activeReorderDisabled,
+    threadSortOrder,
     threads,
     pinReorderEnvironmentIds,
     activeReorderEnvironmentIds,
@@ -931,6 +937,7 @@ function ChatsContent() {
           : { environmentLabelById: searchEnvironmentLabelById }),
         settledLimit: settledVisibleCount,
         now: layoutTime,
+        threadSortOrder,
         workingShelfEnabled,
         workingShelfExpanded,
         projectFolders,
@@ -955,6 +962,7 @@ function ChatsContent() {
       selectedThreadKey,
       settledVisibleCount,
       layoutTime,
+      threadSortOrder,
       workingShelfEnabled,
       workingShelfExpanded,
       projectFolders,
@@ -1192,9 +1200,11 @@ function ChatsContent() {
           listEnvironments.autoSettleOptOutEnvironmentIds.has(environmentId),
         titleRegenerationSupported:
           listEnvironments.titleRegenerationEnvironmentIds.has(environmentId),
-        reorderSupported: pinned
-          ? pinReorderEnvironmentIds.has(environmentId)
-          : !activeReorderDisabled && activeReorderEnvironmentIds.has(environmentId),
+        reorderSupported:
+          threadSortOrder === "manual" &&
+          (pinned
+            ? pinReorderEnvironmentIds.has(environmentId)
+            : !activeReorderDisabled && activeReorderEnvironmentIds.has(environmentId)),
         // Only rows listed for their messages show one.
         searchMatch: layout.contentOnlyThreadKeys.has(matchKey)
           ? searchMatches.get(matchKey)
@@ -1224,6 +1234,7 @@ function ChatsContent() {
       snoozeEnvironmentIds,
       pinReorderEnvironmentIds,
       activeReorderDisabled,
+      threadSortOrder,
       activeReorderEnvironmentIds,
       layout.contentOnlyThreadKeys,
       searchMatches,

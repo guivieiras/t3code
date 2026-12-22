@@ -809,9 +809,11 @@ export async function moveThread(input: Thread, direction: ThreadMoveDestination
     threads: appAtomRegistry.get(steadyNavigationThreadShellsAtom),
     section,
     now: nowIso,
+    threadSortOrder: prefs.threadSortOrder,
   });
   const assignments = createThreadMovePlanner({
     allThreads: shells,
+    timeOrdered: prefs.threadSortOrder !== "manual",
     ordered,
     section,
     reorderableEnvironmentIds: new Set(

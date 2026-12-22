@@ -15,7 +15,7 @@ import {
   isListedThreadLineage,
   isProviderNativeSubagentThread,
 } from "@t3tools/contracts";
-import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
+import type { SidebarThreadSortOrder, SnoozePresetSetting } from "@t3tools/contracts/settings";
 import { foldSearchQuery } from "@t3tools/shared/paletteSearch";
 import * as Schema from "effect/Schema";
 import { mSource, msg, type M } from "gt-i18n";
@@ -56,8 +56,7 @@ import {
 import {
   resolveSettledThreadTimestamp,
   resolveThreadActivityTimestamp,
-  sortActiveThreadsByOrderKey,
-  sortPinnedThreadsByOrderKey,
+  sortThreadsByThreadOrder,
 } from "./threadSort.ts";
 import {
   hasUnseenCompletion,
@@ -453,6 +452,7 @@ function resolveThreadListWokeAt(
 export { resolveThreadListStatus, resolveThreadListRowStatus };
 
 export function getThreadListOrderedSection(input: {
+  readonly threadSortOrder?: SidebarThreadSortOrder;
   readonly threads: readonly EnvironmentThreadShell[];
   readonly section: "pinned" | "active";
   readonly pendingOrder?: PendingThreadOrder | null;
@@ -474,10 +474,12 @@ export function getThreadListOrderedSection(input: {
       input.section
     );
   });
-  const ordered =
-    input.section === "pinned"
-      ? sortPinnedThreadsByOrderKey(threads)
-      : sortActiveThreadsByOrderKey(threads, undefined, visible);
+  const ordered = sortThreadsByThreadOrder(
+    threads,
+    input.section,
+    input.threadSortOrder ?? "manual",
+    visible,
+  );
   const pending =
     input.pendingOrder?.section === input.section
       ? reconcilePendingThreadOrder(input.pendingOrder, ordered)
@@ -1162,6 +1164,7 @@ export function buildThreadListItems(input: {
   readonly environmentLabelById?: ReadonlyMap<EnvironmentId, string>;
   readonly settledLimit?: number;
   readonly now: string;
+  readonly threadSortOrder?: SidebarThreadSortOrder;
   readonly workingShelfEnabled?: boolean;
   readonly workingShelfExpanded?: boolean;
   readonly projectFolders?: ThreadListProjectFolders | null;
@@ -1204,6 +1207,7 @@ export function buildThreadListItems(input: {
     delegatedUnderParent: input.delegatedUnderParent,
     queuedThreadKeys: input.queuedThreadKeys?.size ? input.queuedThreadKeys : undefined,
     workingShelfEnabled,
+    threadSortOrder: input.threadSortOrder,
     sortActiveBySend: projectFolders !== null,
     isWorking: input.isWorking,
     inboxReturnAt: input.inboxReturnAt,

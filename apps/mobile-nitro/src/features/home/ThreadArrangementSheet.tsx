@@ -215,6 +215,7 @@ export function ThreadArrangementSheet() {
   const listEnvironments = useAtomValue(threadListEnvironmentsAtom);
   const pendingOrder = useAtomValue(pendingThreadOrderAtom);
   const dropBusy = useAtomValue(threadDropBusyAtom);
+  const threadSortOrder = useAtomValue(preferencesAtom, (prefs) => prefs.threadSortOrder);
   const workingShelfEnabled = useAtomValue(preferencesAtom, (prefs) => prefs.workingShelfEnabled);
   const boringSidebarEnabled = useAtomValue(preferencesAtom, (prefs) => prefs.boringSidebarEnabled);
   const now = useThreadListNow(threads);
@@ -236,6 +237,7 @@ export function ThreadArrangementSheet() {
       threads,
       now,
       pendingOrder,
+      threadSortOrder,
     };
     const pinned = getThreadListOrderedSection({ ...shared, section: "pinned" });
     const active = getThreadListOrderedSection({ ...shared, section: "active" });
@@ -253,7 +255,7 @@ export function ThreadArrangementSheet() {
       snoozed: parked.filter((thread) => effectiveSnoozed(thread, { now })),
       settled: sortSettledThreads(parked.filter((thread) => !effectiveSnoozed(thread, { now }))),
     };
-  }, [threads, now, pendingOrder, workingShelfEnabled, boringSidebarEnabled]);
+  }, [threads, now, pendingOrder, threadSortOrder, workingShelfEnabled, boringSidebarEnabled]);
 
   const { isListed: isListedSettled, unloadedCount: countUnloadedSettled } = olderSettledShelf;
   const listedSettled = useMemo(
@@ -275,6 +277,7 @@ export function ThreadArrangementSheet() {
             : listEnvironments.activeReorderEnvironmentIds;
       return createThreadMovePlanner({
         ordered: sections[section],
+        timeOrdered: threadSortOrder !== "manual",
         allThreads: threads,
         section,
         reorderableEnvironmentIds: new Set(
@@ -283,7 +286,14 @@ export function ThreadArrangementSheet() {
       });
     };
     return { pinned: planner("pinned"), active: planner("active") };
-  }, [sections, threads, listEnvironments, activeAutoSorted, holdingEnvironmentIds]);
+  }, [
+    sections,
+    threads,
+    listEnvironments,
+    activeAutoSorted,
+    holdingEnvironmentIds,
+    threadSortOrder,
+  ]);
 
   const rows = useMemo(() => {
     const result: Row[] = [];
@@ -454,7 +464,9 @@ export function ThreadArrangementSheet() {
           paddingBottom: 10,
         }}
       >
-        {m(msg("Drag to reorder, pin, or settle. Changes save when you drop."))}
+        {threadSortOrder === "manual"
+          ? m(msg("Drag to reorder, pin, or settle. Changes save when you drop."))
+          : m(msg("Drag to pin, unpin, or settle. Your thread order setting sorts each section."))}
       </Text>
       <View ref={containerRef} layout={{ flex: 1, overflow: "hidden" }}>
         <ScrollView contentInsetAdjustmentBehavior="never" layout={{ flex: 1 }}>

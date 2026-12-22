@@ -18,7 +18,7 @@ import {
   PullRequestMergeMethod,
   SidebarProjectGroupingMode,
 } from "@t3tools/contracts";
-import { ToolCallVisibility } from "@t3tools/contracts/settings";
+import { SidebarThreadSortOrder, ToolCallVisibility } from "@t3tools/contracts/settings";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { MOBILE_THEME_IDS, type MobileThemeId } from "@t3tools/shared/mobileTheme";
@@ -268,6 +268,7 @@ const Preferences = Schema.Struct({
   pullRequestSavedViews: Schema.Array(PullRequestSavedView),
   issueSavedViews: Schema.Array(IssueSavedView),
   sidebarThreadGroupTint: Schema.Boolean,
+  threadSortOrder: SidebarThreadSortOrder,
   workingShelfEnabled: Schema.Boolean,
   boringSidebarEnabled: Schema.Boolean,
   /** Set once the Labs page's unstable-features warning is accepted. */
@@ -338,6 +339,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   pullRequestSavedViews: [],
   issueSavedViews: [],
   sidebarThreadGroupTint: false,
+  threadSortOrder: "manual",
   workingShelfEnabled: true,
   boringSidebarEnabled: false,
   labsWarningAccepted: false,
@@ -511,6 +513,11 @@ export function decodePreferences(raw: string | undefined): Preferences {
     sidebarThreadGroupTint: boolOr(
       record.sidebarThreadGroupTint,
       DEFAULT_PREFERENCES.sidebarThreadGroupTint,
+    ),
+    threadSortOrder: fieldOr(
+      SidebarThreadSortOrder,
+      record.threadSortOrder,
+      DEFAULT_PREFERENCES.threadSortOrder,
     ),
     workingShelfEnabled: boolOr(
       record.workingShelfEnabled,

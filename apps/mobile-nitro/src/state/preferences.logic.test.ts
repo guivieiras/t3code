@@ -101,6 +101,7 @@ describe("decodePreferences", () => {
           projectEnvironmentId: EnvironmentId.make("env-1"),
         },
       ],
+      threadSortOrder: "updated_at",
       workingShelfEnabled: false,
       boringSidebarEnabled: true,
       labsWarningAccepted: true,

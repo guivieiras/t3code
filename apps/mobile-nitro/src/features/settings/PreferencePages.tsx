@@ -100,6 +100,12 @@ const GROUPING_OPTIONS: ReadonlyArray<{
   },
 ];
 
+const THREAD_ORDER_OPTIONS = [
+  { order: "manual", label: msg("Manual") },
+  { order: "updated_at", label: msg("Last user message") },
+  { order: "created_at", label: msg("Created at") },
+] as const;
+
 export function GeneralScreen() {
   const m = useMessages();
   const navigation = useNavigation<StackNavigationProp<SettingsRoutes>>();
@@ -146,6 +152,23 @@ export function GeneralScreen() {
           value={preferences.workingShelfEnabled}
           onChange={(workingShelfEnabled) => void savePreferences({ workingShelfEnabled })}
         />
+      </GroupedSection>
+      <GroupedSection
+        title={m(msg("Thread order"))}
+        footer={m(
+          msg(
+            "Orders pinned threads, and active threads while the Working section is off. Only Manual lets you move threads within a section.",
+          ),
+        )}
+      >
+        {THREAD_ORDER_OPTIONS.map(({ order, label }) => (
+          <ChoiceRow
+            key={order}
+            title={m(label)}
+            selected={preferences.threadSortOrder === order}
+            onPress={() => void savePreferences({ threadSortOrder: order })}
+          />
+        ))}
       </GroupedSection>
       <GroupedSection title={m(msg("New threads"))}>
         <ToggleRow

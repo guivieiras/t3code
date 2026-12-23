@@ -270,6 +270,7 @@ const Preferences = Schema.Struct({
   sidebarThreadGroupTint: Schema.Boolean,
   threadSortOrder: SidebarThreadSortOrder,
   workingShelfEnabled: Schema.Boolean,
+  pinnedSectionHeadersEnabled: Schema.Boolean,
   boringSidebarEnabled: Schema.Boolean,
   /** Set once the Labs page's unstable-features warning is accepted. */
   labsWarningAccepted: Schema.Boolean,
@@ -341,6 +342,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   sidebarThreadGroupTint: false,
   threadSortOrder: "manual",
   workingShelfEnabled: true,
+  pinnedSectionHeadersEnabled: true,
   boringSidebarEnabled: false,
   labsWarningAccepted: false,
   useLastProjectForNewThreads: true,
@@ -522,6 +524,10 @@ export function decodePreferences(raw: string | undefined): Preferences {
     workingShelfEnabled: boolOr(
       record.workingShelfEnabled,
       DEFAULT_PREFERENCES.workingShelfEnabled,
+    ),
+    pinnedSectionHeadersEnabled: boolOr(
+      record.pinnedSectionHeadersEnabled,
+      DEFAULT_PREFERENCES.pinnedSectionHeadersEnabled,
     ),
     boringSidebarEnabled: boolOr(
       record.boringSidebarEnabled,

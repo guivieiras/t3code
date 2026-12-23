@@ -103,6 +103,7 @@ describe("decodePreferences", () => {
       ],
       threadSortOrder: "updated_at",
       workingShelfEnabled: false,
+      pinnedSectionHeadersEnabled: false,
       boringSidebarEnabled: true,
       labsWarningAccepted: true,
       useLastProjectForNewThreads: false,

@@ -129,6 +129,51 @@ describe("buildThreadListItems", () => {
     );
   });
 
+  it("labels Pinned and Active only while a thread is pinned, also above a collapsed pinned group and folders", () => {
+    const pinnedThread = { ...pinned!, pinnedAt: NOW, group: null };
+    const rows = (
+      threads: Parameters<typeof buildThreadListItems>[0]["threads"],
+      options: Partial<Parameters<typeof buildThreadListItems>[0]> = {},
+      pinnedSectionHeaders = true,
+    ) => {
+      const layout = buildThreadListItems({
+        threads,
+        environmentId: null,
+        searchQuery: "",
+        now: NOW,
+        ...options,
+      });
+      return buildThreadListRowItems({ ...layout, pendingTasks: [], pinnedSectionHeaders }).map(
+        (row) => (row.type === "list-thread" ? row.item.thread.id : row.key),
+      );
+    };
+    const other = { ...active!, group: null };
+    const labels = ["list-section-label:pinned", "list-section-label:active"];
+
+    expect(rows([other, pinnedThread])).toEqual([labels[0], pinned!.id, labels[1], active!.id]);
+    expect(rows([other, pinnedThread], {}, false)).toEqual([pinned!.id, active!.id]);
+    expect(rows([other])).toEqual([active!.id]);
+    expect(rows([other, pinnedThread], { searchQuery: pinned!.title })).toEqual([pinned!.id]);
+
+    const group = { id: "group-a", name: "Alpha" };
+    expect(
+      rows([other, { ...pinnedThread, group }], { toggledGroupKeys: new Set([group.id]) }),
+    ).toEqual([labels[0], "list-group:pinned:group-a", labels[1], active!.id]);
+
+    const projectFolders = {
+      groups: [{ key: "folder", memberProjectRefs: [other] }],
+      collapsedKeys: new Set<string>(),
+      showAllKeys: new Set<string>(),
+    };
+    expect(rows([other, pinnedThread], { projectFolders })).toEqual([
+      labels[0],
+      pinned!.id,
+      labels[1],
+      "list-project-folder:folder",
+      active!.id,
+    ]);
+  });
+
   it("lays out collapsible group headings and shares snooze wake labels", () => {
     const groupA = { id: "group-a", name: "Alpha" };
     const icon = { kind: "lucide", name: "bug", color: "red" } as const;

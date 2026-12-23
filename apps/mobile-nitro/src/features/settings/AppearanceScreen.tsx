@@ -688,6 +688,19 @@ export function AppearanceScreen() {
             />
           </GroupedSection>
 
+          <GroupedSection key="thread-list" title={m(msg("Thread list"))}>
+            <ToggleRow
+              title={m(msg("Pinned section headers"))}
+              description={m(
+                msg("Label the Pinned and Active threads while any thread is pinned."),
+              )}
+              value={preferencesLoaded ? preferences.pinnedSectionHeadersEnabled : null}
+              onChange={(pinnedSectionHeadersEnabled) =>
+                void savePreferences({ pinnedSectionHeadersEnabled })
+              }
+            />
+          </GroupedSection>
+
           <GroupedSection key="code" title={m(msg("Code & Diffs"))}>
             <CodePreview fontSize={appearance.codeFontSize} wordBreak={appearance.codeWordBreak} />
             <ToggleRow

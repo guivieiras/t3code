@@ -176,6 +176,7 @@ import {
   ListEmptyCard,
   ProjectFolderHeader,
   ProjectFolderMoreRow,
+  SectionLabelRow,
   SHELF_MIN_HEIGHT,
   ShelfHeader,
   ShowMoreRow,
@@ -242,6 +243,7 @@ type Rows = {
     readonly onPress: () => void;
     readonly sidebarPane: boolean;
   };
+  sectionLabel: { readonly section: "pinned" | "active"; readonly sidebarPane: boolean };
   shelf: {
     readonly kind: ShelfKind;
     readonly count: number;
@@ -286,6 +288,7 @@ const chatRenderers: ListRenderers<Rows> = {
     return <ProjectFolderHeader {...headerProps} />;
   },
   projectFolderMore: ({ item }) => <ProjectFolderMoreRow {...item.data} />,
+  sectionLabel: ({ item }) => <SectionLabelRow {...item.data} />,
   shelf: ({ item }) => (
     <ShelfHeader
       kind={item.data.kind}
@@ -359,6 +362,7 @@ function measureChatRows(
     pending: measured("pending"),
     projectFolder: measured("projectFolder"),
     projectFolderMore: measured("projectFolderMore"),
+    sectionLabel: measured("sectionLabel"),
     shelf: measured("shelf"),
     showMore: measured("showMore"),
   };
@@ -415,6 +419,8 @@ const rowContent: NonNullable<ListDataSourceConfig<Rows>["isContentEqualByType"]
   projectFolderMore: (left, right) =>
     left.data.hiddenCount === right.data.hiddenCount &&
     left.data.sidebarPane === right.data.sidebarPane,
+  sectionLabel: (left, right) =>
+    left.data.section === right.data.section && left.data.sidebarPane === right.data.sidebarPane,
   shelf: (left, right) =>
     left.data.count === right.data.count &&
     left.data.expanded === right.data.expanded &&
@@ -804,6 +810,7 @@ function ChatsContent() {
   const layoutTime = threadListLayoutTime({ threads, now, searchQuery: query });
   const threadSortOrder = preferences.threadSortOrder;
   const workingShelfEnabled = preferences.workingShelfEnabled;
+  const pinnedSectionHeaders = preferences.pinnedSectionHeadersEnabled;
   const boringSidebarEnabled = preferences.boringSidebarEnabled;
   const activeReorderDisabled = workingShelfEnabled || boringSidebarEnabled;
   const [showAllFolderKeys, setShowAllFolderKeys] = useState<ReadonlySet<string>>(() => new Set());
@@ -997,6 +1004,8 @@ function ChatsContent() {
     () =>
       buildThreadListRowItems({
         items: layout.items,
+        pinnedEnd: layout.pinnedEnd,
+        pinnedSectionHeaders,
         pendingTasks,
         projectFolders: layout.projectFolders,
         workingCount: layout.workingCount,
@@ -1016,6 +1025,7 @@ function ChatsContent() {
       }),
     [
       layout,
+      pinnedSectionHeaders,
       pendingTasks,
       workingShelfExpanded,
       snoozedShelfExpanded,
@@ -1495,6 +1505,12 @@ function ChatsContent() {
             sidebarPane: inSidebar,
             onPress: () => toggleProjectFolderShowAll(entry.folderKey),
           },
+        });
+      } else if (entry.type === "list-section-label") {
+        listRows.push({
+          type: "sectionLabel",
+          key: entry.key,
+          data: { section: entry.section, sidebarPane: inSidebar },
         });
       } else {
         const kind: ShelfKind =

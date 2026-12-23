@@ -19,6 +19,7 @@ import { SwipeActions } from "../../ui/SwipeActions.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { alert, confirmAlert, showAlert } from "../../ui/uikit.ts";
 import { ProjectFavicon } from "../../ui/ProjectFavicon.tsx";
+import { SectionDivider } from "./ThreadListParts.tsx";
 import { ENVIRONMENT_MACHINE_SYMBOLS, themeRowStyles } from "./ThreadListRow.tsx";
 
 const TITLE_LINE_HEIGHT = 23;
@@ -91,37 +92,6 @@ async function openTask(task: PendingTask, environmentLabel: string | null) {
     ],
   );
   if (index === 1) await confirmDelete(task);
-}
-
-/** apps/mobile's "Unsent" divider above the first pending task. */
-function UnsentDivider(props: { readonly sidebarPane: boolean }) {
-  const theme = useTheme();
-  const m = useMessages();
-  return (
-    <View
-      layout={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 10,
-        marginTop: 8,
-        marginBottom: 2,
-        paddingLeft: 20,
-        paddingRight: 20,
-      }}
-    >
-      <Text
-        fontSize={13}
-        fontWeight="medium"
-        color={props.sidebarPane ? theme.drawerForegroundMuted : theme.tertiary}
-      >
-        {m(msg({ context: "section of tasks not yet sent" })`Unsent`)}
-      </Text>
-      <View
-        layout={{ flex: 1, height: 1 }}
-        style={{ background: props.sidebarPane ? theme.drawerBorder : theme.border }}
-      />
-    </View>
-  );
 }
 
 /**
@@ -267,7 +237,12 @@ export function PendingTaskRow(props: {
 
   return (
     <View>
-      {props.showDivider ? <UnsentDivider sidebarPane={sidebarPane} /> : null}
+      {props.showDivider ? (
+        <SectionDivider
+          label={m(msg({ context: "section of tasks not yet sent" })`Unsent`)}
+          sidebarPane={sidebarPane}
+        />
+      ) : null}
       <SwipeActions
         actions={[
           {

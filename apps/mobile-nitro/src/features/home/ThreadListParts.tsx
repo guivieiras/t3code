@@ -76,6 +76,54 @@ export function ShelfHeader(props: {
   );
 }
 
+/** apps/mobile's ThreadListSection: a label with a rule to the row's trailing edge. */
+export function SectionDivider(props: { readonly label: string; readonly sidebarPane: boolean }) {
+  const theme = useTheme();
+  return (
+    <View
+      layout={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10,
+        marginTop: 8,
+        marginBottom: 2,
+        paddingLeft: 20,
+        paddingRight: 20,
+      }}
+    >
+      <Text
+        fontSize={13}
+        fontWeight="medium"
+        color={props.sidebarPane ? theme.drawerForegroundMuted : theme.tertiary}
+      >
+        {props.label}
+      </Text>
+      <View
+        layout={{ flex: 1, height: 1 }}
+        style={{ background: props.sidebarPane ? theme.drawerBorder : theme.border }}
+      />
+    </View>
+  );
+}
+
+const SECTION_LABELS = {
+  pinned: msg({ context: "thread list section" })`Pinned`,
+  active: msg({ context: "thread list section" })`Active`,
+} as const;
+
+/** apps/mobile's ThreadListSectionLabel, above the Pinned and the Active threads. */
+export function SectionLabelRow(props: {
+  readonly section: keyof typeof SECTION_LABELS;
+  readonly sidebarPane: boolean;
+}) {
+  const m = useMessages();
+  return (
+    <View layout={{ minHeight: SHELF_MIN_HEIGHT, justifyContent: "center" }}>
+      <SectionDivider label={m(SECTION_LABELS[props.section])} sidebarPane={props.sidebarPane} />
+    </View>
+  );
+}
+
 const FOLDER_DOT_COLOR: Record<ProjectFolderDot, (theme: Theme) => string> = {
   attention: (theme) => theme.warningForeground,
   failed: (theme) => theme.danger,

@@ -180,6 +180,9 @@ private class ZoomableImageView(context: Context) : ImageView(context) {
           resetZoom()
         } else {
           zoomScale = 2.5f
+          // The view scales about its center, so this pan keeps the tapped point under the finger.
+          panX = (e.x - width * 0.5f) * (1f - zoomScale)
+          panY = (e.y - height * 0.5f) * (1f - zoomScale)
           applyTransform()
         }
         return true
@@ -201,8 +204,18 @@ private class ZoomableImageView(context: Context) : ImageView(context) {
   private fun applyTransform() {
     scaleX = zoomScale
     scaleY = zoomScale
-    val maxX = (width * (zoomScale - 1f)) * 0.5f
-    val maxY = (height * (zoomScale - 1f)) * 0.5f
+    // FIT_CENTER letterboxes the image, so pan only as far as the image itself overflows the view.
+    var imageWidth = width.toFloat()
+    var imageHeight = height.toFloat()
+    val intrinsicWidth = drawable?.intrinsicWidth ?: 0
+    val intrinsicHeight = drawable?.intrinsicHeight ?: 0
+    if (intrinsicWidth > 0 && intrinsicHeight > 0) {
+      val fit = min(imageWidth / intrinsicWidth, imageHeight / intrinsicHeight)
+      imageWidth = intrinsicWidth * fit
+      imageHeight = intrinsicHeight * fit
+    }
+    val maxX = max(0f, (imageWidth * zoomScale - width) * 0.5f)
+    val maxY = max(0f, (imageHeight * zoomScale - height) * 0.5f)
     panX = panX.coerceIn(-maxX, maxX)
     panY = panY.coerceIn(-maxY, maxY)
     translationX = panX
@@ -301,7 +314,11 @@ private class ZoomableImageView(context: Context) : ImageView(context) {
       if (bitmap != null) {
         bitmapCache.put(urlString, bitmap)
         mainHandler.post {
-          if (loadGeneration == gen) setImageBitmap(bitmap)
+          if (loadGeneration == gen) {
+            setImageBitmap(bitmap)
+            // A zoom made while loading was clamped to the view; clamp it to the image now.
+            applyTransform()
+          }
         }
       }
     }

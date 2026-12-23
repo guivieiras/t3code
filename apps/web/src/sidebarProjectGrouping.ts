@@ -13,6 +13,7 @@ import {
   type ProjectFilterMode,
   type ProjectGroupingSettings,
 } from "@t3tools/client-runtime/state/project-grouping";
+import { selectProjectWithProvider } from "@t3tools/client-runtime/state/new-thread-project";
 import { msg, mSource, type Msg } from "gt-react";
 
 import type { MessageResolver } from "./i18n/messages";
@@ -96,7 +97,7 @@ export function getSidebarProjectSettingsKey(
   );
 }
 
-function resolveSidebarProjectScopeKey(input: {
+export function resolveSidebarProjectScopeKey(input: {
   readonly groups: ReadonlyArray<SidebarProjectSnapshot>;
   readonly key: string | null;
   readonly settings?: ProjectGroupingSettings;
@@ -125,6 +126,27 @@ export function resolveSidebarProjectScopeKeys(input: {
   ];
 }
 
+export function filterSidebarProjectScopeKeysByEnvironment(input: {
+  readonly groups: readonly SidebarProjectSnapshot[];
+  readonly environmentIds: readonly EnvironmentId[];
+  readonly keys: readonly string[];
+  readonly settings: ProjectGroupingSettings;
+  readonly excludedEnvironmentIds: ReadonlySet<EnvironmentId>;
+}): readonly string[] {
+  if (input.environmentIds.every((id) => input.excludedEnvironmentIds.has(id))) return input.keys;
+  // Only an explicit deselection drops a project. Already hidden and unloaded groups keep their keys.
+  const hidden = new Set(
+    input.groups
+      .filter((group) =>
+        group.memberProjectRefs.every((ref) => input.excludedEnvironmentIds.has(ref.environmentId)),
+      )
+      .map((group) => group.projectKey),
+  );
+  return input.keys.filter(
+    (key) => !hidden.has(resolveSidebarProjectScopeKey({ ...input, key }) ?? key),
+  );
+}
+
 export function resolveSidebarProjectScope(
   input: Parameters<typeof resolveSidebarProjectScopeKeys>[0] & {
     readonly mode?: ProjectFilterMode;
@@ -151,62 +173,6 @@ export function resolveSidebarProjectScope(
           ),
         );
   return { projectScopeKeys, projectGroups, scopedProjectKeys };
-}
-
-/** A stored sidebar environment filter applies only while that environment is still saved. */
-export function resolveSidebarEnvironmentFilter(
-  storedEnvironmentId: string | null,
-  environmentIds: ReadonlyArray<EnvironmentId>,
-): EnvironmentId | null {
-  return environmentIds.find((environmentId) => environmentId === storedEnvironmentId) ?? null;
-}
-
-/** Each group cut down to its checkouts on one environment; a group with none there drops out. */
-export function narrowSidebarProjectGroups(
-  groups: ReadonlyArray<SidebarProjectSnapshot>,
-  environmentId: EnvironmentId | null,
-): ReadonlyArray<SidebarProjectSnapshot> {
-  if (environmentId === null) return groups;
-  return groups.flatMap((group): SidebarProjectSnapshot[] => {
-    const members = group.memberProjects.filter((member) => member.environmentId === environmentId);
-    if (members.length === group.memberProjects.length) return [group];
-    const representative = selectGroupDefaultProject(members);
-    if (!representative) return [];
-    const narrowed = {
-      ...group,
-      groupedProjectCount: members.length,
-      memberProjects: members,
-      memberProjectRefs: group.memberProjectRefs.filter(
-        (ref) => ref.environmentId === environmentId,
-      ),
-    };
-    if (group.environmentId === environmentId) return [narrowed];
-    // New threads and icons act on the representative, so it must be on this environment.
-    const { physicalProjectKey: _key, environmentLabel: _label, ...project } = representative;
-    return [{ ...narrowed, ...project }];
-  });
-}
-
-/**
- * The keys of the projects the sidebar lists. A project scope resolved over groups narrowed
- * to the environment filter wins; without one, the filter lists every project on its
- * environment. Null lists everything.
- */
-export function resolveSidebarListedProjectKeys(input: {
-  readonly scopedProjectKeys: ReadonlySet<string> | null;
-  readonly projects: ReadonlyArray<Pick<Project, "environmentId" | "id">>;
-  readonly environmentId: EnvironmentId | null;
-}): ReadonlySet<string> | null {
-  if (input.scopedProjectKeys !== null || input.environmentId === null) {
-    return input.scopedProjectKeys;
-  }
-  return new Set(
-    input.projects.flatMap((project) =>
-      project.environmentId === input.environmentId
-        ? [`${project.environmentId}:${project.id}`]
-        : [],
-    ),
-  );
 }
 
 // Browser history, thread menus and pull-request actions can all ask for the same
@@ -257,6 +223,7 @@ export function buildSidebarProjectSnapshots(
   input: {
     projects: ReadonlyArray<Project>;
     settings: ProjectGroupingSettings;
+    excludedEnvironmentIds?: ReadonlySet<EnvironmentId> | undefined;
     groupScratchProjects?: boolean;
     primaryEnvironmentId: EnvironmentId | null;
     resolveEnvironmentLabel: (environmentId: EnvironmentId) => string | null;
@@ -265,9 +232,12 @@ export function buildSidebarProjectSnapshots(
   },
   resolve: MessageResolver = mSource,
 ): SidebarProjectSnapshot[] {
+  const excluded = input.excludedEnvironmentIds;
   return buildProjectGroups(
     {
-      projects: input.projects,
+      projects: excluded?.size
+        ? input.projects.filter((project) => !excluded.has(project.environmentId))
+        : input.projects,
       groupScratchProjects: input.groupScratchProjects ?? false,
       settings: input.settings,
       preferredEnvironmentId: input.primaryEnvironmentId,
@@ -331,6 +301,8 @@ export function buildSidebarProjectSnapshots(
 export function buildSidebarProjectPickerEntries(input: {
   groups: ReadonlyArray<SidebarProjectSnapshot>;
   preferredProjectRef: ScopedProjectRef | null;
+  /** Moves an entry off a machine that has no provider when another of its machines has one. */
+  hasReadyProvider?: (project: SidebarProjectGroupMember) => boolean | null;
 }) {
   const preferredProjectRef = input.preferredProjectRef;
   const entries = input.groups.flatMap((group): SidebarProjectPickerEntry[] => {
@@ -352,13 +324,16 @@ export function buildSidebarProjectPickerEntries(input: {
           members.filter((project) => project.environmentId === preferredProjectRef.environmentId),
         ))
       : null;
-    const targetProject =
+    const defaultProject =
       preferredProject ??
       members.find(
         (project) => project.environmentId === group.environmentId && project.id === group.id,
       ) ??
       members[0];
-    if (!targetProject) return [];
+    if (!defaultProject) return [];
+    const targetProject = input.hasReadyProvider
+      ? selectProjectWithProvider(defaultProject, members, input.hasReadyProvider)
+      : defaultProject;
 
     return [{ group, targetProject, isPreferred }];
   });

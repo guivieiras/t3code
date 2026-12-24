@@ -319,6 +319,7 @@ function createTextGeneration(
         title: "Update workflow",
       }),
     generateReviewGuide: () => Effect.succeed({ stops: [] }),
+    generatePromptSuggestion: () => Effect.succeed({ suggestion: "" }),
     generateTranscriptionPostProcessing: () =>
       Effect.succeed({ transcription: "processed transcript" }),
     ...overrides,
@@ -369,6 +370,7 @@ function createTextGeneration(
             }),
         ),
       ),
+    generatePromptSuggestion: (input) => implementation.generatePromptSuggestion(input),
     generateReviewGuide: (input) => implementation.generateReviewGuide(input),
     generateTranscriptionPostProcessing: (input) =>
       implementation.generateTranscriptionPostProcessing(input),

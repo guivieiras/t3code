@@ -90,6 +90,7 @@ After a turn completes, the empty composer shows a predicted next message (tab c
 
 - Press `Tab` or `Right Arrow` to accept or `Escape` to dismiss. On mobile, type a space in the empty composer to accept.
 - Each suggestion uses one cached request against your plan's usage. Predictions never run tools.
+- Claude skips its own suggestion after turns that end with a lot of new text. T3 Code then predicts one from your last message and the final answer, using your text generation model. It shows up a few seconds later.
 - Open threads may need a restart to pick up a change to the setting. Codex needs CLI version 0.165+ (update in **Settings → Providers**).
 
 ## Edit an earlier prompt

@@ -199,6 +199,7 @@ interface ClaudeHarnessOptions {
   readonly modelSelection?: ModelSelection;
   readonly runtimePolicy?: Partial<ProviderAdapter.ProviderAdapterRuntimePolicy>;
   readonly promptSuggestions?: Effect.Effect<boolean>;
+  readonly predictPrompt?: ProviderAdapter.ProviderAdapterOpenSessionInput["predictPrompt"];
   readonly backgroundCompaction?: boolean;
 }
 
@@ -293,6 +294,7 @@ const makeClaudeHarness = Effect.fn("ClaudeAdapter.test.makeHarness")(function* 
     modelSelection: baseModelSelection,
     runtimePolicy: baseRuntimePolicy,
     promptSuggestions: options.promptSuggestions ?? Effect.succeed(false),
+    ...(options.predictPrompt === undefined ? {} : { predictPrompt: options.predictPrompt }),
     backgroundCompaction: Effect.succeed(options.backgroundCompaction === true),
   });
   const thread = yield* harness.ensureThread({
@@ -7135,6 +7137,65 @@ describe("ClaudeAdapter streaming, thinking, tool outputs, errors, usage & compa
       yield* h.finishTurn();
       yield* h.claude.emitAndWait(F.promptSuggestion("Check the logs"));
       assert.lengthOf(h.harness.eventsOf("prompt_suggestion.updated"), 1);
+    }).pipe(Effect.provide(layerAdapterTest)),
+  );
+
+  it.effect("predicts the next prompt itself only when Claude skips a costly suggestion", () =>
+    Effect.gen(function* () {
+      const asked: Array<readonly [string, string]> = [];
+      const h = yield* makeClaudeHarness({
+        promptSuggestions: Effect.succeed(true),
+        predictPrompt: ({ message, answer }) =>
+          Effect.sync(() => {
+            asked.push([message, answer]);
+            return "Commands are enough";
+          }),
+      });
+      const suggestions = () =>
+        h.harness.eventsOf("prompt_suggestion.updated").map((event) => [event.runId, event.text]);
+      const answer = (id: string, cacheCreation: number) =>
+        h.claude.emitAll([
+          F.streamDelta({
+            type: "message_start",
+            message: {
+              id,
+              usage: {
+                input_tokens: 2,
+                cache_creation_input_tokens: cacheCreation,
+                cache_read_input_tokens: 50_000,
+                output_tokens: 1,
+              },
+            },
+          }),
+          F.streamDelta({ type: "message_delta", delta: {}, usage: { output_tokens: 2_000 } }),
+        ]);
+
+      yield* h.startTurn("Small turn.");
+      yield* answer("msg-small", 1_000);
+      yield* h.finishTurn();
+      yield* TestClock.adjust("1 minute");
+      assert.isEmpty(asked);
+
+      const native = yield* h.startTurn("Claude answers in time.");
+      yield* answer("msg-native", 13_000);
+      yield* h.finishTurn();
+      yield* h.claude.emitAndWait(F.promptSuggestion("Ship it"));
+      yield* TestClock.adjust("1 minute");
+      assert.isEmpty(asked);
+      assert.deepEqual(suggestions(), [[native.runId, "Ship it"]]);
+
+      yield* h.startTurn("Superseded.");
+      yield* answer("msg-superseded", 13_000);
+      yield* h.finishTurn();
+      const last = yield* h.startTurn("Invite friends?");
+      yield* TestClock.adjust("1 minute");
+      assert.isEmpty(asked);
+
+      yield* answer("msg-large", 13_000);
+      yield* h.finishTurn("Commands or an admin page?");
+      yield* TestClock.adjust("1 minute");
+      assert.deepEqual(asked, [["Invite friends?", "Commands or an admin page?"]]);
+      assert.deepEqual(suggestions().at(-1), [last.runId, "Commands are enough"]);
     }).pipe(Effect.provide(layerAdapterTest)),
   );
 

@@ -8,7 +8,9 @@ import {
 import { makeProviderTextDeltaCoalescer } from "./ProviderTextDeltaCoalescer.ts";
 import {
   canSuggestPrompt,
+  makeLatestPromptSampler,
   offerablePromptSuggestion,
+  promptSuggestionSource,
 } from "@t3tools/provider-core/server/promptSuggestion";
 import { claudeTaskOutputRoot, tailClaudeTaskOutput } from "./ClaudeTaskOutputTail.ts";
 import {
@@ -448,6 +450,22 @@ function claudeProviderTurnTokenUsage(
 }
 
 type ClaudeMessageUsage = Parameters<typeof claudeProviderTurnTokenUsage>[0];
+
+// Claude Code reuses the turn's prompt cache to predict, and skips it when the last response left
+// more than about this much text uncached. Undocumented; observed in Claude Code 2.1.358.
+const CLAUDE_SUGGESTION_UNCACHED_TOKEN_LIMIT = 10_000;
+// Claude's own suggestion usually arrives within a few seconds of the result.
+const CLAUDE_SUGGESTION_GRACE = "5 seconds";
+
+function claudeSkipsPromptSuggestion(usage: ClaudeMessageUsage): boolean {
+  const sample = usage.iterations?.findLast((iteration) => iteration.type === "message") ?? usage;
+  return (
+    (optionalClaudeUsageTokenCount(sample.input_tokens) ?? 0) +
+      (optionalClaudeUsageTokenCount(sample.cache_creation_input_tokens) ?? 0) +
+      (optionalClaudeUsageTokenCount(sample.output_tokens) ?? 0) >
+    CLAUDE_SUGGESTION_UNCACHED_TOKEN_LIMIT
+  );
+}
 
 // message_delta usage is per-message cumulative; null or absent fields retain message_start values and zeros replace them.
 function mergeClaudeStreamUsage(
@@ -6207,6 +6225,8 @@ interface ActiveClaudeTurnContext {
   nativeWakeStarted: boolean;
   gatedFramesBeforeEcho: number;
   readonly heldRootFrames: Array<SDKMessage>;
+  // The message a suggestion follows once a steer has replaced the opening prompt.
+  latestSteer?: ProviderAdapter.ProviderAdapterTurnMessage;
   // Steers Claude has not started or echoed yet, by prompt uuid. Claude holds
   // a steer behind a running foreground tool call without saying so, and Stop
   // drops it unread.
@@ -7157,6 +7177,10 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
         const promptSuggestionsEnabled = input.promptSuggestions ?? Effect.succeed(false);
         const backgroundCompactionEnabled = input.backgroundCompaction ?? Effect.succeed(false);
         const sessionScope = yield* Effect.scope;
+        const samplePrompt = makeLatestPromptSampler(
+          sessionScope,
+          "orchestration-v2.claude-prompt-suggestion-failed",
+        );
         const now = yield* DateTime.now;
         const session = providerSession({
           providerSessionId: input.providerSessionId,
@@ -12102,6 +12126,61 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           });
         });
 
+        const predictSkippedPrompt = Effect.fnUntraced(function* (
+          liveQuery: ClaudeLiveQueryContext,
+          context: ActiveClaudeTurnContext,
+          answer: string,
+        ) {
+          const { runtimePolicy } = context.input;
+          const source = promptSuggestionSource(context.input, context.latestSteer);
+          const { appThread, threadId, runId, message } = source;
+          const inlineContextLength =
+            context.latestSteer === undefined ? (context.input.inlineContextLength ?? 0) : 0;
+          const usage = context.streamUsage?.usage;
+          const cwd = runtimePolicy.cwd;
+          if (
+            input.predictPrompt === undefined ||
+            usage == null ||
+            !claudeSkipsPromptSuggestion(usage) ||
+            cwd === null ||
+            answer.trim().length === 0 ||
+            runtimePolicy.interactionMode === "plan" ||
+            !liveQuery.options.promptSuggestions ||
+            !canSuggestPrompt(source)
+          ) {
+            return;
+          }
+          const stillLatest = Effect.gen(function* () {
+            return (
+              (yield* promptSuggestionsEnabled) &&
+              (yield* Ref.get(activeTurn)) === null &&
+              settledTurnByNativeThread.get(context.nativeThreadId) === context
+            );
+          });
+          const predict = input.predictPrompt({
+            projectId: appThread.projectId,
+            cwd,
+            message: message.text.slice(inlineContextLength),
+            answer,
+          });
+          yield* samplePrompt(
+            threadId,
+            Effect.gen(function* () {
+              yield* Effect.sleep(CLAUDE_SUGGESTION_GRACE);
+              if (!(yield* stillLatest)) return;
+              const text = offerablePromptSuggestion(source, yield* predict);
+              if (text === null || !(yield* stillLatest)) return;
+              yield* emitProviderEvent({
+                type: "prompt_suggestion.updated",
+                driver: CLAUDE_PROVIDER,
+                threadId,
+                runId,
+                text,
+              });
+            }),
+          );
+        });
+
         const emitAssistantTextArtifacts = Effect.fnUntraced(function* (input: {
           readonly context: ActiveClaudeTurnContext;
           readonly nativeItemId: string;
@@ -13030,6 +13109,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             ) {
               return;
             }
+            yield* samplePrompt(settled.input.threadId, null);
             const text = offerablePromptSuggestion(settled.input, message.suggestion);
             if (text !== null) {
               yield* emitProviderEvent({
@@ -14975,6 +15055,9 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               }),
               ...(preInitFailure ? { promptDropped: true as const } : {}),
             });
+            if (status === "completed" && message.subtype === "success") {
+              yield* predictSkippedPrompt(liveQuery, context, message.result);
+            }
           }
         });
 
@@ -17027,6 +17110,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             const attachTurn = Effect.gen(function* () {
               // Set before claiming: a query that exits after the claim finalizes this turn; one that exits before it fails the start.
               yield* Ref.set(activeTurn, context);
+              yield* samplePrompt(context.input.threadId, null);
               const attached = yield* Ref.modify(queryContext, (current) => {
                 if (current?.query !== querySession.query || querySession.stopping) {
                   return [false, current];
@@ -17587,7 +17671,12 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             yield* emitSteerStatus(currentTurn, messageId, "pending");
             yield* Effect.uninterruptibleMask((restore) =>
               restore(existing.query.offer(userMessage, commitOffer)).pipe(
-                Effect.tap(() => Effect.sync(commitOffer)),
+                Effect.tap(() =>
+                  Effect.sync(() => {
+                    commitOffer();
+                    currentTurn.latestSteer = turnInput.message;
+                  }),
+                ),
               ),
             ).pipe(
               Effect.onError(() =>

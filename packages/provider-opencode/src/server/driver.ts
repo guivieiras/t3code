@@ -224,6 +224,11 @@ function selectOpenCodeRuntimeTextGeneration(
         v1: v1.generateCommitMessage(input),
         v2: v2.generateCommitMessage(input),
       }),
+    generatePromptSuggestion: (input) =>
+      byOpenCodeRuntime(resolve, {
+        v1: v1.generatePromptSuggestion(input),
+        v2: v2.generatePromptSuggestion(input),
+      }),
     generatePrContent: (input) =>
       byOpenCodeRuntime(resolve, {
         v1: v1.generatePrContent(input),

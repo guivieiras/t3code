@@ -11,6 +11,7 @@ import {
   buildBranchNamePrompt,
   buildCommitMessagePrompt,
   buildPrContentPrompt,
+  buildPromptSuggestionPrompt,
   buildReviewGuidePrompt,
   buildThreadTitlePrompt,
 } from "./textGenerationPrompts.ts";
@@ -47,6 +48,9 @@ export interface Request<S extends Schema.Top> {
       }
     | undefined;
 }
+
+// A late suggestion is worthless: the user has usually started typing.
+export const PROMPT_SUGGESTION_TIMEOUT = "30 seconds";
 
 const INVESTIGATION_TIMEOUT_MS = 15 * 60_000;
 
@@ -232,6 +236,18 @@ export function fromRunner(
       });
     });
 
+  const generatePromptSuggestion: ProviderTextGeneration["generatePromptSuggestion"] = Effect.fn(
+    `${name}.generatePromptSuggestion`,
+  )(function* (input) {
+    return yield* run({
+      operation: "generatePromptSuggestion",
+      cwd: input.cwd,
+      modelSelection: input.modelSelection,
+      responseTimeout: PROMPT_SUGGESTION_TIMEOUT,
+      ...buildPromptSuggestionPrompt(input),
+    });
+  });
+
   const generateReviewGuide: ProviderTextGeneration["generateReviewGuide"] = Effect.fn(
     `${name}.generateReviewGuide`,
   )(function* (input) {
@@ -251,5 +267,6 @@ export function fromRunner(
     generateThreadTitle,
     generateReviewGuide,
     generateTranscriptionPostProcessing,
+    generatePromptSuggestion,
   } satisfies ProviderTextGeneration;
 }

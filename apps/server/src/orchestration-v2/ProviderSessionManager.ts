@@ -21,6 +21,7 @@ import {
   type ServerSettings as ServerSettingsValue,
   ThreadId,
   type OrchestrationV2TurnItem,
+  TextGenerationError,
   type ProviderThreadId,
   type ProviderTurnId,
 } from "@t3tools/contracts";
@@ -74,6 +75,7 @@ import {
 } from "../mcp/mcpEnvironmentReferences.ts";
 import { readLoginShellVariables } from "../os-jank.ts";
 import * as ServerSettings from "../serverSettings.ts";
+import * as TextGeneration from "../textGeneration/TextGeneration.ts";
 import * as McpSessionRegistry from "../mcp/McpSessionRegistry.ts";
 import * as EffectOutbox from "./EffectOutbox.ts";
 import * as EventSink from "./EventSink.ts";
@@ -536,6 +538,7 @@ export const layerWithOptions = (
       const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
       /** Unreadable settings must preserve explicit browser-access opt-outs. */
       const serverSettings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
+      const textGeneration = yield* Effect.serviceOption(TextGeneration.TextGeneration);
       const projectService = yield* Effect.serviceOption(ProjectService.ProjectService);
       const spawner = yield* Effect.serviceOption(ChildProcessSpawner.ChildProcessSpawner);
       const withEnvironmentReferences = Effect.fn(
@@ -593,6 +596,32 @@ export const layerWithOptions = (
             Effect.map((settings) => settings.promptSuggestionsEnabled),
             Effect.orElseSucceed(() => false),
           );
+      // Optional because adapter-only harnesses run without a text generation model.
+      const predictPrompt =
+        Option.isNone(serverSettings) || Option.isNone(textGeneration)
+          ? undefined
+          : Effect.fn("ProviderSessionManager.predictPrompt")(function* (
+              input: Parameters<
+                NonNullable<ProviderAdapter.ProviderAdapterOpenSessionInput["predictPrompt"]>
+              >[0],
+            ) {
+              const settings = yield* serverSettings.value.getSettings.pipe(
+                Effect.mapError(
+                  (cause) =>
+                    new TextGenerationError({
+                      operation: "generatePromptSuggestion",
+                      detail: "Could not read the text generation model setting.",
+                      cause,
+                    }),
+                ),
+              );
+              const { suggestion } = yield* textGeneration.value.generatePromptSuggestion({
+                ...input,
+                modelSelection: resolveProjectSettings(settings, input.projectId).settings
+                  .textGenerationModelSelection,
+              });
+              return suggestion;
+            });
       // Labs flag, read live: Codex picks it up when a thread loads, the others at once.
       const backgroundCompactionEnabled = Option.isNone(serverSettings)
         ? Effect.succeed(false)
@@ -3945,6 +3974,7 @@ export const layerWithOptions = (
                     initialTurnAllowsPromptSuggestions:
                       input.initialTurnAllowsPromptSuggestions === true,
                     promptSuggestions: promptSuggestionsEnabled,
+                    ...(predictPrompt === undefined ? {} : { predictPrompt }),
                     backgroundCompaction: backgroundCompactionEnabled,
                     ...(input.resumeFromSession === undefined
                       ? {}

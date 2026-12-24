@@ -294,6 +294,7 @@ it.effect(
             Effect.fail(new TextGenerationError({ operation, detail: "unused" }));
           return {
             generateCommitMessage: () => unsupported("generateCommitMessage"),
+            generatePromptSuggestion: () => unsupported("generatePromptSuggestion"),
             generatePrContent: () => unsupported("generatePrContent"),
             generateBranchName: () => unsupported("generateBranchName"),
             generateThreadTitle: () => Effect.succeed({ title: `title:${dep.label}` }),

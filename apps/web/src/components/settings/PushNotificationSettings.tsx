@@ -3,7 +3,8 @@ import {
   squashAtomCommandFailure,
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
-import { WebPushSubscription, type EnvironmentId, type WebPushStatus } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { WebPushSubscription, type WebPushStatus } from "@t3tools/contracts/webPush";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { msg, useGT, useMessages } from "gt-react";

@@ -1,7 +1,7 @@
 import type {
   OrchestrationV2ProviderTurn,
   OrchestrationV2ThreadTokenUsage,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 import { formatUsd } from "@t3tools/shared/usageFormat";
 import * as DateTime from "effect/DateTime";
 import { mSource, msg } from "gt-i18n";

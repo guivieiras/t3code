@@ -9,7 +9,7 @@ import {
 } from "@t3tools/client-runtime/state/provider-instance-display";
 import { resolveModelBrandIcon } from "@t3tools/client-runtime/model-brand-icons";
 
-import { ProviderDriverKind } from "@t3tools/contracts";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import {
   AnthropicIcon,
   AntigravityIcon,

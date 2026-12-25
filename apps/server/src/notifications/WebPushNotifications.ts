@@ -1,13 +1,12 @@
+import type { AuthSessionId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2Run } from "@t3tools/contracts/orchestrationV2";
 import {
-  type AuthSessionId,
-  type OrchestrationV2Run,
-  type ThreadId,
   type WebPushStatus,
   type WebPushSubscribeInput,
   threadNotificationTag,
   WebPushError,
   WebPushPayload,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/webPush";
 import { projectThreadAwarenessV2 } from "@t3tools/shared/agentAwareness";
 import { makeDrainableWorker } from "@t3tools/shared/DrainableWorker";
 import {
@@ -195,7 +194,7 @@ export const make = Effect.fnUntraced(function* ({
 
   // Completed runs whose thread still awaits background work; that work ending re-checks them.
   const heldByBackgroundWork = new Map<ThreadId, CompletedRun>();
-  /** Skips continued, stopped, settled, snoozed, and side threads, as T3 Connect alerts do. */
+  /** Skips continued, stopped, settled, snoozed, and subagent threads, as T3 Connect alerts do. */
   const notifyIfCompleted = Effect.fn("WebPushNotifications.notifyIfCompleted")(
     function* (threadId: ThreadId, run: CompletedRun) {
       const anySubscription = yield* sql`SELECT 1 FROM web_push_subscriptions LIMIT 1`;

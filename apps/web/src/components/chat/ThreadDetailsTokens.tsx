@@ -5,9 +5,9 @@ import {
   threadTokenUsageRows,
   threadTokenUsageTotal,
 } from "@t3tools/client-runtime/state/thread-token-usage";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { formatCount } from "@t3tools/shared/usageFormat";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { part, plural, T, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon } from "lucide-react";
 

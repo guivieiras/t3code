@@ -1,11 +1,13 @@
-import type { CodexSettings, ServerProvider, ServerProviderModel } from "@t3tools/contracts";
+import type { ServerProvider, ServerProviderModel } from "@t3tools/contracts/server";
+import type { CodexSettings } from "@t3tools/contracts/settings";
 import { providerModelsFromSettings } from "@t3tools/provider-core/server/snapshotProbe";
 import { OPENROUTER_API_KEY_ENV, OPENROUTER_BASE_URL } from "@t3tools/shared/codexConnection";
 import { createModelCapabilities } from "@t3tools/shared/model";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import { HttpClient, HttpClientRequest } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
 
 const OpenRouterCatalogResponse = Schema.Struct({
   data: Schema.Array(

@@ -1,9 +1,9 @@
 import type { SDKResultMessage } from "@anthropic-ai/claude-agent-sdk";
 import type {
-  ProviderSessionModelUsage,
   RuntimeTurnState,
   TurnTokenUsage,
-} from "@t3tools/contracts";
+  ProviderSessionModelUsage,
+} from "@t3tools/contracts/providerRuntime";
 
 function finiteNonNegativeInteger(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) && value >= 0

@@ -2,21 +2,22 @@ import { backgroundCompactionDescription } from "@t3tools/client-runtime/contrac
 import { msg, T, useGT, useMessages } from "gt-react-native";
 import { Button } from "../../components/ui/Button";
 import { Notice } from "../../components/ui/Notice";
+import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
+import { isManagedSettingPath } from "@t3tools/contracts/managedPolicy";
 import {
-  AuthSettingsWriteScope,
-  isManagedSettingPath,
   type ServerSettingsPatch,
-} from "@t3tools/contracts";
+  DEFAULT_SERVER_SETTINGS,
+  type SidebarThreadSortOrder,
+} from "@t3tools/contracts/settings";
 import { useEnvironmentsWithScope } from "../../state/session";
 import { AutoSettleDaysField } from "./components/AutoSettleDaysField";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { useAtomValue } from "@effect/atom-react";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type { ComponentProps } from "react";
 import { Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts";
 import { supportsSharedSettingsSync } from "@t3tools/client-runtime/state/shared-settings";
 import { AppText as Text } from "../../components/ui/AppText";
 import { useEnvironments } from "../../state/environments";
@@ -26,7 +27,6 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { ListChoiceRow as SettingsChoiceRow } from "../../components/ui/ListChoiceRow";
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
-import type { SidebarThreadSortOrder } from "@t3tools/contracts";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { planAutoSettleSettingsSync, type AutoSettleSettings } from "./autoSettleSettingsSync";
 import { useSettingsEnvironmentFilter } from "./settings-environment-filter";
@@ -119,12 +119,6 @@ export function SettingsLabsRouteScreen() {
           icon="arrow.down.right.and.arrow.up.left"
           setting="backgroundCompactionEnabled"
           description={m(backgroundCompactionDescription)}
-        />
-        <MachineBetaSection
-          title={gt`MCP gateway`}
-          icon="server.rack"
-          setting="mcpGatewayEnabled"
-          description={gt`T3 Code handles HTTP MCP sign-in. Sign in again here if you signed in elsewhere. Once T3 Code knows the tools, Claude starts command servers on first use. To start a server every session, use Settings → Tools. Changes apply when the agent restarts.`}
         />
       </ScrollView>
     </SettingsScreen>
@@ -356,8 +350,7 @@ type MachineBetaSetting =
   | "fastWorktreeCheckout"
   | "deleteOldToolCalls"
   | "threadGroupsEnabled"
-  | "backgroundCompactionEnabled"
-  | "mcpGatewayEnabled";
+  | "backgroundCompactionEnabled";
 
 /** One switch per connected machine that offers the beta, since each machine's own setting decides. */
 function MachineBetaSection({

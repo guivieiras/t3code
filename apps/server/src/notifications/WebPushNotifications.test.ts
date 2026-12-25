@@ -7,18 +7,22 @@ import {
   EventId,
   MessageId,
   NodeId,
-  type OrchestrationV2DomainEvent,
-  type OrchestrationV2Run,
-  type OrchestrationV2ThreadShell,
   ProjectId,
-  ProviderInstanceId,
   RunId,
   ThreadId,
-  threadNotificationTag,
   TurnItemId,
+} from "@t3tools/contracts/baseSchemas";
+import type {
+  OrchestrationV2DomainEvent,
+  OrchestrationV2Run,
+  OrchestrationV2ThreadShell,
+} from "@t3tools/contracts/orchestrationV2";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import {
+  threadNotificationTag,
   type WebPushSubscribeInput,
   WebPushPayload,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/webPush";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

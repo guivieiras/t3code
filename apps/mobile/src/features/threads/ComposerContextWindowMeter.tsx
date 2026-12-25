@@ -10,10 +10,10 @@ import {
   threadTokenUsageRows,
   threadTokenUsageTotal,
 } from "@t3tools/client-runtime/state/thread-token-usage";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { formatTokens } from "@t3tools/shared/usageFormat";
 import { useAtomValue } from "@effect/atom-react";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { msg, T, useGT, useLocale, useMessages } from "gt-react-native";
 import { Pressable, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";

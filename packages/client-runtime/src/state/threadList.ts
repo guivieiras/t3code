@@ -1,4 +1,4 @@
-import { ProjectId, type EnvironmentId, type ThreadId } from "@t3tools/contracts";
+import { ProjectId, type EnvironmentId, type ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { SidebarThreadSortOrder } from "@t3tools/contracts/settings";
 import {
   foldSearchQuery,

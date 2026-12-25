@@ -1,4 +1,4 @@
-import type { ProviderSessionModelUsage, TurnTokenUsage } from "@t3tools/contracts";
+import type { ProviderSessionModelUsage, TurnTokenUsage } from "@t3tools/contracts/providerRuntime";
 
 import type {
   ThreadTokenUsageSource,

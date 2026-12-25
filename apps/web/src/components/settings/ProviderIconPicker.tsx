@@ -1,7 +1,7 @@
 import { useGT } from "gt-react";
 import { CheckIcon } from "lucide-react";
 import { useState } from "react";
-import type { ProviderDriverKind } from "@t3tools/contracts";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { MODEL_BRAND_ICON_OPTIONS } from "@t3tools/client-runtime/model-brand-icons";
 
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";

@@ -1,4 +1,4 @@
-import type { ProviderSessionModelUsage, TurnTokenUsage } from "@t3tools/contracts";
+import type { ProviderSessionModelUsage, TurnTokenUsage } from "@t3tools/contracts/providerRuntime";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { ThreadTokenUsageTurn } from "../orchestration-v2/ProjectionStore.ts";
